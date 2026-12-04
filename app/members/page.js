@@ -56,6 +56,11 @@ export default function MembersPage() {
   const [planId, setPlanId] = useState("");
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
+  const [joinDate, setJoinDate] = useState("");
+
+  useEffect(() => {
+  setJoinDate(today());
+}, []);
 
   // Renew form
   const [rPlanId, setRPlanId] = useState("");
@@ -73,7 +78,7 @@ export default function MembersPage() {
 
     const { data, error: memberError } = await supabase
       .from("members")
-     .select("*, plans:plans!members_same_gym_plan_fkey(name)")
+      .select("*, plans:plans!members_same_gym_plan_fkey(name)")
       .eq("gym_id", gymId)
       .order("expiry_date", { ascending: true });
 
@@ -225,6 +230,7 @@ export default function MembersPage() {
     setPlanId("");
     setAmount("");
     setMode("cash");
+    setJoinDate(today());
     setError("");
   }
 
@@ -397,6 +403,9 @@ export default function MembersPage() {
   // Add member
   async function addMember(e) {
     e.preventDefault();
+
+    if (saving) return;
+
     setError("");
 
     if (!gym?.id) {
@@ -429,11 +438,14 @@ export default function MembersPage() {
       setError("Please enter a valid payment amount.");
       return;
     }
+    if (!joinDate || joinDate > today()) {
+      setError("Please select a valid joining date.");
+      return;
+    }
 
     setSaving(true);
 
     try {
-      const joinDate = today();
       const expiry = addDays(joinDate, plan.duration_days);
 
       const { data: member, error: mErr } = await supabase
@@ -459,7 +471,7 @@ export default function MembersPage() {
         member_id: member.id,
         plan_id: plan.id,
         amount: Number(amount),
-        paid_on: joinDate,
+        paid_on: today(),
         mode,
       });
 
@@ -774,6 +786,9 @@ export default function MembersPage() {
           mode,
           setMode,
 
+          // Joining date
+          joinDate,
+          setJoinDate,
           // Renewal form
           rPlanId,
           rAmount,

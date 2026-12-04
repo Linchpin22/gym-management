@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import ConfirmationModal from "../shared/ConfirmationModal";
 
 const CATEGORIES = [
   "Rent",
@@ -55,6 +56,10 @@ export default function ExpenseManager({
   const [error, setError] = useState("");
   const [showAll, setShowAll] = useState(false);
   const formRef = useRef(null);
+
+  const [expenseToDelete, setExpenseToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -153,27 +158,47 @@ export default function ExpenseManager({
     }
   }
 
-  async function handleDelete(id) {
-    if (!gymId) return;
+  function openDeleteConfirmation(expense) {
+    setDeleteError("");
+    setExpenseToDelete(expense);
+  }
 
-    if (!window.confirm("Delete this expense?")) return;
+  function closeDeleteConfirmation() {
+    if (deleting) return;
 
-    setError("");
+    setExpenseToDelete(null);
+    setDeleteError("");
+  }
 
-    const { error: delError } = await supabase
-      .from("expenses")
-      .delete()
-      .eq("id", id)
-      .eq("gym_id", gymId);
+  async function handleDelete() {
+    if (!gymId || !expenseToDelete?.id || deleting || saving) return;
 
-    if (delError) {
-      setError(delError.message);
-      return;
+    const id = expenseToDelete.id;
+
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      const { error: delError } = await supabase
+        .from("expenses")
+        .delete()
+        .eq("id", id)
+        .eq("gym_id", gymId)
+        .select("id")
+        .single();
+
+      if (delError) throw delError;
+
+      if (editingId === id) resetForm();
+
+      onDeleted?.(id);
+
+      setExpenseToDelete(null);
+    } catch (err) {
+      setDeleteError(err.message || "Unable to delete expense.");
+    } finally {
+      setDeleting(false);
     }
-
-    if (editingId === id) resetForm();
-
-    onDeleted?.(id);
   }
 
   const input =
@@ -264,7 +289,9 @@ export default function ExpenseManager({
               className={`${input} col-span-2`}
             />
 
-            {error && <p className="col-span-2 text-sm text-red-600">{error}</p>}
+            {error && (
+              <p className="col-span-2 text-sm text-red-600">{error}</p>
+            )}
 
             <button
               type="submit"
@@ -296,46 +323,62 @@ export default function ExpenseManager({
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-gray-100 mt-2">
+              <ul className="mt-3 divide-y divide-gray-100">
                 {visible.map((e) => (
                   <li
                     key={e.id}
-                    className={`py-2.5 px-2 -mx-2 rounded-lg flex items-center justify-between gap-3 ${
-                      editingId === e.id ? "bg-[#F8FAF7]" : ""
+                    className={`flex items-center gap-3 rounded-lg px-2 py-3 transition-colors ${
+                      editingId === e.id ? "bg-[#F0F5EC]" : ""
                     }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#17211A] truncate">
+                    {/* Expense details */}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#17211A]">
                         {e.category}
-                        {e.paid_to ? ` → ${e.paid_to}` : ""}
                       </p>
-                      <p className="text-xs text-gray-400 truncate">
+
+                      {e.paid_to && (
+                        <p className="mt-0.5 truncate text-xs text-gray-600">
+                          {e.paid_to}
+                        </p>
+                      )}
+
+                      <p className="mt-1 text-xs text-gray-500">
                         {formatDate(e.paid_on)} · {e.mode}
-                        {e.note ? ` · ${e.note}` : ""}
+                      </p>
+
+                      {e.note && (
+                        <p className="mt-1 line-clamp-1 text-xs text-gray-500">
+                          {e.note}
+                        </p>
+                      )}
+
+                      <p className="mt-1.5 text-sm font-bold text-red-600">
+                        -{fmt(e.amount)}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-sm font-semibold text-red-600">
-                        -{fmt(e.amount)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => startEdit(e)}
-                        className="cursor-pointer text-gray-300 hover:text-[#52772D]"
-                        aria-label="Edit expense"
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(e.id)}
-                        className="cursor-pointer text-gray-300 hover:text-red-500"
-                        aria-label="Delete expense"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
+                    {/* Edit action */}
+                    <button
+                      type="button"
+                      onClick={() => startEdit(e)}
+                      disabled={saving}
+                      aria-label="Edit expense"
+                      className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-[#DCE8D4] bg-[#F0F5EC] text-[#52772D] transition active:scale-95 disabled:opacity-50"
+                    >
+                      <Pencil size={19} />
+                    </button>
+
+                    {/* Delete action */}
+                    <button
+                      type="button"
+                      onClick={() => openDeleteConfirmation(e)}
+                      disabled={saving || deleting}
+                      aria-label="Delete expense"
+                      className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-red-100 bg-red-50 text-red-600 transition active:scale-95 disabled:opacity-50"
+                    >
+                      <Trash2 size={19} />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -353,6 +396,72 @@ export default function ExpenseManager({
           )}
         </div>
       </div>
+
+      <ConfirmationModal
+        open={Boolean(expenseToDelete)}
+        variant="danger"
+        title="Delete expense?"
+        description="Are you sure you want to delete this expense? This action cannot be undone."
+        confirmText="Delete expense"
+        cancelText="Cancel"
+        loading={deleting}
+        onClose={closeDeleteConfirmation}
+        onConfirm={handleDelete}
+      >
+        {expenseToDelete && (
+          <div className="space-y-3 rounded-xl border border-gray-200 bg-[#FAFBFA] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-gray-500">Category</span>
+
+              <span className="text-right text-sm font-semibold text-[#17211A]">
+                {expenseToDelete.category}
+              </span>
+            </div>
+
+            {expenseToDelete.paid_to && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="shrink-0 text-sm text-gray-500">Paid to</span>
+
+                <span className="min-w-0 break-words text-right text-sm font-medium text-[#17211A]">
+                  {expenseToDelete.paid_to}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-gray-500">Payment date</span>
+
+              <span className="text-sm font-medium text-[#17211A]">
+                {formatDate(expenseToDelete.paid_on)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-gray-500">Payment mode</span>
+
+              <span className="text-sm font-medium text-[#17211A]">
+                {expenseToDelete.mode}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-gray-200 pt-3">
+              <span className="text-sm font-semibold text-gray-700">
+                Expense amount
+              </span>
+
+              <span className="text-lg font-bold text-red-600">
+                {fmt(expenseToDelete.amount)}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {deleteError && (
+          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            {deleteError}
+          </div>
+        )}
+      </ConfirmationModal>
     </section>
   );
 }
