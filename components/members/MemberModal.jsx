@@ -22,34 +22,49 @@ const inputClass =
 function Modal({ title, subtitle, onClose, children }) {
   return (
     <div
-      className="fixed inset-0 z-[100] bg-[#101810]/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#101810]/55 p-3 backdrop-blur-sm sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto scrollbar-hide">
-        <div className="flex items-start justify-between p-6 bg-gradient-to-r from-[#F1F7E9] to-white border-b border-gray-100">
-          <div>
-            <div className="w-9 h-9 rounded-xl bg-[#E5F0D9] text-[#52772D] flex items-center justify-center mb-3">
-              <Dumbbell size={18} />
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        {/* Fixed Header */}
+        <div className="flex shrink-0 items-start justify-between border-b border-gray-100 bg-gradient-to-r from-[#F1F7E9] to-white p-4 sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5F0D9] text-[#52772D]">
+              <Dumbbell size={20} />
             </div>
 
-            <h2 className="text-lg font-bold text-[#17211A]">{title}</h2>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-[#17211A]">{title}</h2>
 
-            <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
+              <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
+            </div>
           </div>
 
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
-            className="p-2 rounded-xl cursor-pointer hover:bg-white text-gray-500 transition"
+            className="shrink-0 cursor-pointer rounded-xl p-2 text-gray-500 transition hover:bg-white"
           >
             <X size={19} />
           </button>
         </div>
 
-        <div className="p-5 sm:p-6">{children}</div>
+        {/* Form Container */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </div>
       </div>
+    </div>
+  );
+}
+
+function ModalBody({ children }) {
+  return (
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 sm:p-6">
+      {children}
     </div>
   );
 }
@@ -109,21 +124,23 @@ function ModalButtons({
   icon: Icon,
 }) {
   return (
-    <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+    <div className="flex shrink-0 gap-3 border-t border-gray-100 bg-[#FAFBFA] p-4 sm:px-6">
       <button
         type="button"
         onClick={onCancel}
         disabled={saving}
-        className="flex-1 border cursor-pointer border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition"
+        className="flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Cancel
       </button>
 
       <button
+        type="submit"
         disabled={saving || disabled}
-        className="flex-1 inline-flex cursor-pointer justify-center items-center gap-2 bg-[#17211A] text-white rounded-xl py-3 text-sm font-semibold hover:bg-[#304B32] disabled:opacity-50 transition"
+        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#17211A] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#304B32] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Icon size={16} />
+        <Icon size={16} className="shrink-0" />
+
         {saving ? loadingText : submitText}
       </button>
     </div>
@@ -157,101 +174,122 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
       subtitle="Register a member and record their first payment."
       onClose={onClose}
     >
-      <form onSubmit={handlers.addMember} className="space-y-5">
-        <div>
-          <SectionTitle>Member information</SectionTitle>
+      <form
+        onSubmit={handlers.addMember}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ModalBody>
+          <div>
+            <SectionTitle>Member information</SectionTitle>
 
-          <div className="space-y-4">
-            <Field label="Full name">
-              <input
-                value={form.name}
-                onChange={(e) => form.setName(e.target.value)}
-                placeholder="Enter member name"
-                className={inputClass}
-                required
-              />
-            </Field>
+            <div className="space-y-4">
+              <Field label="Full name">
+                <input
+                  value={form.name}
+                  onChange={(e) => form.setName(e.target.value)}
+                  placeholder="Enter member name"
+                  className={inputClass}
+                  required
+                />
+              </Field>
 
-            <Field label="Phone number">
-              <input
-                type="tel"
-                inputMode="numeric"
-                value={form.phone}
-                onChange={(e) =>
-                  form.setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
-                placeholder="10-digit mobile number"
-                maxLength={10}
-                pattern="[0-9]{10}"
-                title="Please enter a valid 10-digit mobile number"
-                className={inputClass}
-                required
-              />
-            </Field>
+              <Field label="Phone number">
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={form.phone}
+                  onChange={(e) =>
+                    form.setPhone(
+                      e.target.value.replace(/\D/g, "").slice(0, 10),
+                    )
+                  }
+                  placeholder="10-digit mobile number"
+                  maxLength={10}
+                  pattern="[0-9]{10}"
+                  title="Please enter a valid 10-digit mobile number"
+                  className={inputClass}
+                  required
+                />
+              </Field>
+            </div>
           </div>
-        </div>
 
-        <div className="border-t border-gray-100 pt-5">
-          <SectionTitle>Membership details</SectionTitle>
+          <div className="border-t border-gray-100 pt-5">
+            <SectionTitle>Membership details</SectionTitle>
 
-          <Field label="Select membership plan">
-            <select
-              value={form.planId}
-              onChange={(e) => handlers.onPlanChange(e.target.value)}
-              className={inputClass}
-              required
-            >
-              <option value="">Choose a plan</option>
-
-              {plans.map((plan) => (
-                <option key={plan.id} value={plan.id}>
-                  {plan.name} · {plan.duration_days} days · ₹{plan.price}
-                </option>
-              ))}
-            </select>
-          </Field>
-
-          {selectedPlan && (
-            <PlanExpiry
-              baseDate={today()}
-              duration={selectedPlan.duration_days}
-            />
-          )}
-        </div>
-
-        <div className="border-t border-gray-100 pt-5">
-          <SectionTitle>03 · First payment</SectionTitle>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Amount (₹)">
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.amount}
-                onChange={(e) => form.setAmount(e.target.value)}
-                placeholder="Amount"
+            <Field label="Select membership plan">
+              <select
+                value={form.planId}
+                onChange={(e) => handlers.onPlanChange(e.target.value)}
                 className={inputClass}
                 required
-              />
-            </Field>
-
-            <Field label="Payment method">
-              <select
-                value={form.mode}
-                onChange={(e) => form.setMode(e.target.value)}
-                className={inputClass}
               >
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-                <option value="card">Card</option>
-                <option value="other">Other</option>
+                <option value="">Choose a plan</option>
+
+                {plans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} · {plan.duration_days} days · ₹{plan.price}
+                  </option>
+                ))}
               </select>
             </Field>
-          </div>
-        </div>
 
-        <FormError>{error}</FormError>
+            <div className="mt-4">
+              <Field label="Joining date">
+                <input
+                  type="date"
+                  value={form.joinDate || today()}
+                  onChange={(e) => form.setJoinDate(e.target.value)}
+                  max={today()}
+                  className={`${inputClass} min-h-12 min-w-0`}
+                  disabled={saving}
+                  required
+                />
+              </Field>
+            </div>
+
+            {selectedPlan && form.joinDate && (
+              <PlanExpiry
+                baseDate={form.joinDate}
+                duration={selectedPlan.duration_days}
+              />
+            )}
+          </div>
+
+          <div className="border-t border-gray-100 pt-5">
+            <SectionTitle>03 · First payment</SectionTitle>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Amount (₹)">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.amount}
+                  onChange={(e) => form.setAmount(e.target.value)}
+                  placeholder="Amount"
+                  className={inputClass}
+                  required
+                />
+              </Field>
+
+              <Field label="Payment method">
+                <select
+                  value={form.mode}
+                  onChange={(e) => form.setMode(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                  <option value="other">Other</option>
+                </select>
+              </Field>
+            </div>
+          </div>
+
+          <FormError>{error}</FormError>
+        </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
@@ -287,7 +325,11 @@ function RenewMemberModal({
       subtitle={`Update the membership for ${member.name}.`}
       onClose={onClose}
     >
-      <form onSubmit={handlers.renew} className="space-y-5">
+     <form
+  onSubmit={handlers.renew}
+  className="flex min-h-0 flex-1 flex-col overflow-hidden"
+>
+  <ModalBody>
         <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-[#EEF4E8] text-[#52772D] flex items-center justify-center font-bold">
@@ -369,13 +411,14 @@ function RenewMemberModal({
           </Field>
         </div>
 
-        <FormError>{error}</FormError>
+    <FormError>{error}</FormError>
+  </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
           saving={saving}
           disabled={!plans.length}
-          submitText="Confirm renewal"
+          submitText="Confirm"
           loadingText="Processing..."
           icon={RefreshCw}
         />
@@ -393,7 +436,11 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
         if (!saving) onClose();
       }}
     >
-      <form onSubmit={handlers.updateMember} className="space-y-5">
+    <form
+  onSubmit={handlers.updateMember}
+  className="flex min-h-0 flex-1 flex-col overflow-hidden"
+>
+  <ModalBody>
         <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
             {member.name?.charAt(0)?.toUpperCase() || "M"}
@@ -465,7 +512,8 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
           </p>
         </div>
 
-        <FormError>{error}</FormError>
+          <FormError>{error}</FormError>
+  </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
@@ -496,7 +544,11 @@ function AdjustMembershipModal({
         if (!saving) onClose();
       }}
     >
-      <form onSubmit={handlers.adjustMembership} className="space-y-5">
+     <form
+  onSubmit={handlers.adjustMembership}
+  className="flex min-h-0 flex-1 flex-col overflow-hidden"
+>
+  <ModalBody>
         {/* Member information */}
         <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
           <div className="flex items-center gap-3">
@@ -597,12 +649,13 @@ function AdjustMembershipModal({
         </div>
 
         <FormError>{error}</FormError>
+  </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
           saving={saving}
           disabled={!plans.length}
-          submitText="Save adjustment"
+          submitText="Save"
           loadingText="Saving..."
           icon={CalendarCog}
         />

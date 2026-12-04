@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Users, Info, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 import PlansHeader from "@/components/plans/PlansHeader";
@@ -13,6 +13,7 @@ import InactivePlans from "@/components/plans/InactivePlans";
 import PlanModal from "@/components/plans/PlanModal";
 import PlansSkeleton from "@/components/plans/PlansSkeleton";
 import Footer from "@/components/shared/Footer";
+import ConfirmationModal from "@/components/shared/ConfirmationModal";
 
 const INITIAL_FORM = {
   name: "",
@@ -35,6 +36,14 @@ export default function PlansPage() {
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
+
+  const [confirmation, setConfirmation] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  const isReactivating = confirmation?.type === "reactivate";
+
+  const associatedMemberCount = memberCounts[confirmation?.plan?.id] || 0;
 
   useEffect(() => {
     initializePage();
@@ -94,10 +103,7 @@ export default function PlansPage() {
         .eq("gym_id", gymId)
         .order("created_at", { ascending: false }),
 
-      supabase
-        .from("members")
-        .select("plan_id")
-        .eq("gym_id", gymId),
+      supabase.from("members").select("plan_id").eq("gym_id", gymId),
     ]);
 
     if (planError) {
@@ -227,64 +233,61 @@ export default function PlansPage() {
     }
   }
 
-  // Deactivate plan
-  async function deactivatePlan(plan) {
-    if (!gym?.id) return;
-
-    const memberCount = memberCounts[plan.id] || 0;
-
-    const confirmed = window.confirm(
-      memberCount > 0
-        ? `${memberCount} member(s) are currently associated with this plan. Deactivate it? Existing memberships will remain unchanged.`
-        : `Deactivate "${plan.name}"?`,
-    );
-
-    if (!confirmed) return;
-
-    try {
-      const { error: updateError } = await supabase
-        .from("plans")
-        .update({ is_active: false })
-        .eq("id", plan.id)
-        .eq("gym_id", gym.id);
-
-      if (updateError) throw updateError;
-
-      await fetchPlans(gym.id);
-    } catch (err) {
-      console.error("Deactivate plan:", err);
-      window.alert(err.message || "Unable to deactivate plan.");
-    }
+  // Open plan status confirmation
+  function openConfirmation(plan, type) {
+    setActionError("");
+    setConfirmation({ plan, type });
   }
 
-  // Reactivate plan
-  async function reactivatePlan(plan) {
-    if (!gym?.id) return;
+  // Close plan status confirmation
+  function closeConfirmation() {
+    if (actionLoading) return;
+
+    setConfirmation(null);
+    setActionError("");
+  }
+
+  // Activate or deactivate plan after confirmation
+  async function handlePlanStatusChange() {
+    if (!gym?.id || !confirmation?.plan?.id || actionLoading) {
+      return;
+    }
+
+    const { plan, type } = confirmation;
+    const isActive = type === "reactivate";
+
+    setActionLoading(true);
+    setActionError("");
 
     try {
-      const { error: updateError } = await supabase
+      const { data, error: updateError } = await supabase
         .from("plans")
-        .update({ is_active: true })
+        .update({ is_active: isActive })
         .eq("id", plan.id)
-        .eq("gym_id", gym.id);
+        .eq("gym_id", gym.id)
+        .select()
+        .single();
 
       if (updateError) throw updateError;
 
-      await fetchPlans(gym.id);
+      setPlans((previous) =>
+        previous.map((item) => (item.id === plan.id ? data : item)),
+      );
+
+      setConfirmation(null);
     } catch (err) {
-      console.error("Reactivate plan:", err);
-      window.alert(err.message || "Unable to reactivate plan.");
+      console.error("Update plan status:", err);
+
+      setActionError(err.message || `Unable to ${type} plan.`);
+    } finally {
+      setActionLoading(false);
     }
   }
 
   // Derived data
-  const activePlans = plans.filter(
-    (plan) => plan.is_active !== false,
-  );
+  const activePlans = plans.filter((plan) => plan.is_active !== false);
 
-  const inactivePlans = plans.filter(
-    (plan) => plan.is_active === false,
-  );
+  const inactivePlans = plans.filter((plan) => plan.is_active === false);
 
   const totalMembers = Object.values(memberCounts).reduce(
     (sum, count) => sum + count,
@@ -298,12 +301,8 @@ export default function PlansPage() {
   return (
     <div className="mt-16 min-h-screen bg-[#F5F7F6] text-[#17211A] md:mt-0">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
-
         {/* Header */}
-        <PlansHeader
-          gymName={gym?.name}
-          onCreate={openCreateModal}
-        />
+        <PlansHeader gymName={gym?.name} onCreate={openCreateModal} />
 
         {/* Statistics */}
         <PlansStats
@@ -324,9 +323,7 @@ export default function PlansPage() {
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight">
-                Your Plans
-              </h2>
+              <h2 className="text-xl font-bold tracking-tight">Your Plans</h2>
 
               <span className="rounded-full bg-[#EAF2E4] px-2.5 py-1 text-xs font-bold text-[#5B853A]">
                 {activePlans.length}
@@ -355,7 +352,7 @@ export default function PlansPage() {
                 index={index}
                 memberCount={memberCounts[plan.id] || 0}
                 onEdit={openEditModal}
-                onDeactivate={deactivatePlan}
+                onDeactivate={(plan) => openConfirmation(plan, "deactivate")}
               />
             ))}
           </div>
@@ -365,7 +362,7 @@ export default function PlansPage() {
         <InactivePlans
           plans={inactivePlans}
           memberCounts={memberCounts}
-          onReactivate={reactivatePlan}
+          onReactivate={(plan) => openConfirmation(plan, "reactivate")}
         />
 
         {/* Footer Note */}
@@ -385,7 +382,7 @@ export default function PlansPage() {
             </p>
           </div>
         </div>
-          <Footer />
+        <Footer />
       </div>
 
       {/* Create / Edit Modal */}
@@ -400,7 +397,79 @@ export default function PlansPage() {
           onChange={updateField}
         />
       )}
-       
+      {/* Deactivate Plan Confirmation */}
+      {/* Plan Status Confirmation */}
+      <ConfirmationModal
+        open={Boolean(confirmation)}
+        variant={isReactivating ? "success" : "danger"}
+        title={
+          isReactivating
+            ? "Reactivate membership plan?"
+            : "Deactivate membership plan?"
+        }
+        description={
+          <>
+            Are you sure you want to{" "}
+            {isReactivating ? "reactivate" : "deactivate"}{" "}
+            <span className="font-semibold text-[#17211A]">
+              {confirmation?.plan?.name}
+            </span>
+            ?
+          </>
+        }
+        confirmText={isReactivating ? "Reactivate Plan" : "Deactivate Plan"}
+        loading={actionLoading}
+        onClose={closeConfirmation}
+        onConfirm={handlePlanStatusChange}
+      >
+        {isReactivating ? (
+          /* Reactivation Information */
+          <div className="rounded-xl border border-[#DCE8D4] bg-[#F0F5EC] p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#5B853A]">
+              <CheckCircle2 size={17} />
+              Restore plan availability
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-[#647067]">
+              This plan will become available for new memberships and renewals.
+            </p>
+          </div>
+        ) : (
+          /* Deactivation Information */
+          <>
+            <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-amber-800">
+                <Users size={17} />
+                {associatedMemberCount} associated{" "}
+                {associatedMemberCount === 1 ? "member" : "members"}
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-amber-700">
+                Existing memberships will remain unchanged. This plan will no
+                longer be available for new memberships.
+              </p>
+            </div>
+
+            <div className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-[#829087]">
+              <Info size={15} className="mt-0.5 shrink-0" />
+
+              <span>
+                You can reactivate this plan at any time from the inactive plans
+                section.
+              </span>
+            </div>
+          </>
+        )}
+
+        {/* Action Error */}
+        {actionError && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <AlertCircle size={16} className="shrink-0" />
+
+            {actionError}
+          </div>
+        )}
+      </ConfirmationModal>
     </div>
   );
 }
