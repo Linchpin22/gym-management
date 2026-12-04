@@ -238,7 +238,7 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
               <Field label="Joining date">
                 <input
                   type="date"
-                  value={form.joinDate || today()}
+                  value={form.joinDate}
                   onChange={(e) => form.setJoinDate(e.target.value)}
                   max={today()}
                   className={`${inputClass} min-h-12 min-w-0`}

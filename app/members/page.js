@@ -56,7 +56,11 @@ export default function MembersPage() {
   const [planId, setPlanId] = useState("");
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
-  const [joinDate, setJoinDate] = useState(today);
+  const [joinDate, setJoinDate] = useState("");
+
+  useEffect(() => {
+  setJoinDate(today());
+}, []);
 
   // Renew form
   const [rPlanId, setRPlanId] = useState("");
