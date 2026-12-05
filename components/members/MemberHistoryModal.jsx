@@ -73,9 +73,10 @@ export default function MemberHistoryModal({
 
       const { data, error: err } = await supabase
         .from("payments")
-        .select("id, amount, mode, paid_on, plan_id")
+        .select("id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at")
         .eq("member_id", member.id)
         .order("paid_on", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(500);
 
       if (cancelled) return;
@@ -112,7 +113,7 @@ export default function MemberHistoryModal({
 
   function openEditPayment(payment) {
     setEditError("");
-    setEditAmount(String(payment.amount ?? ""));
+    setEditAmount(String(payment.membership_fee ?? payment.amount ?? ""));
     setEditMode(payment.mode || "cash");
     setEditPaidOn(String(payment.paid_on || "").slice(0, 10));
     setEditingPayment(payment);
@@ -164,20 +165,34 @@ export default function MemberHistoryModal({
       return;
     }
 
+    if (editingPayment.due_date && editPaidOn !== editingPayment.paid_on) {
+      setEditError("Payment date cannot be changed for a renewal payment.");
+      return;
+    }
+
+    const membershipFee = Math.round(Number(editAmount) * 100) / 100;
+    const lateFee = Number(editingPayment.late_fee || 0);
+    const totalAmount = Math.round((membershipFee + lateFee) * 100) / 100;
+    if (!Number.isFinite(totalAmount) || totalAmount > 99999999.99) {
+      setEditError("Please enter a valid payment amount.");
+      return;
+    }
+
     setEditSaving(true);
 
     try {
       const { data, error: updateError } = await supabase
         .from("payments")
         .update({
-          amount: Number(editAmount),
+          amount: totalAmount,
+          membership_fee: membershipFee,
           mode: editMode,
           paid_on: editPaidOn,
         })
         .eq("id", editingPayment.id)
         .eq("member_id", member.id)
         .eq("gym_id", member.gym_id)
-        .select("id, amount, mode, paid_on, plan_id")
+        .select("id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at")
         .single();
 
       if (updateError) {
@@ -189,7 +204,7 @@ export default function MemberHistoryModal({
       setPayments((previous) =>
         previous
           .map((payment) => (payment.id === data.id ? data : payment))
-          .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on))),
+          .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)) || String(b.created_at || "").localeCompare(String(a.created_at || ""))),
       );
 
       setEditingPayment(null);
@@ -259,6 +274,12 @@ export default function MemberHistoryModal({
         planName: planName(latest.plan_id),
 
         amount: latest.amount,
+        membershipFee: latest.membership_fee ?? latest.amount,
+        lateFee: Number(latest.late_fee || 0),
+        lateFeeWaived: Number(latest.late_fee_waived || 0),
+        dueDate: latest.due_date,
+        periodStart: latest.period_start,
+        periodEnd: latest.period_end,
         paidOn: latest.paid_on,
         nextDue: member.expiry_date,
       };
@@ -470,7 +491,7 @@ export default function MemberHistoryModal({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <label className="text-sm font-semibold text-gray-700">
-                      Amount (₹)
+                      Membership fee (₹)
                     </label>
 
                     <input
@@ -517,37 +538,40 @@ export default function MemberHistoryModal({
                     onChange={(e) => setEditPaidOn(e.target.value)}
                     min={member.join_date || undefined}
                     max={today()}
-                    disabled={editSaving}
+                    disabled={editSaving || Boolean(editingPayment.due_date)}
                     required
                     className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
                   />
                 </div>
 
-                {/* Revenue adjustment preview */}
-                {editAmount !== "" &&
-                  Number.isFinite(Number(editAmount)) &&
-                  Number(editAmount) >= 0 &&
-                  Number(editAmount) !== Number(editingPayment.amount) && (
+                {/* Payment breakdown */}
+                <div className="space-y-2 rounded-xl border border-[#E8EDE9] bg-white p-3 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <span>Existing late fee</span>
+                    <span>{inr(editingPayment.late_fee)}</span>
+                  </div>
+                  {Number(editingPayment.late_fee_waived) > 0 && (
+                    <div className="flex justify-between gap-3 text-green-700">
+                      <span>Late fee waived</span>
+                      <span>{inr(editingPayment.late_fee_waived)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-3 border-t border-[#E8EDE9] pt-2 font-bold">
+                    <span>Total payment</span>
+                    <span>{inr(Number(editAmount || 0) + Number(editingPayment.late_fee || 0))}</span>
+                  </div>
+                </div>
+                {editingPayment.due_date && (
+                  <p className="text-xs text-[#829087]">
+                    Renewal payment date is locked to preserve the historical late fee.
+                  </p>
+                )}
+                {editAmount !== "" && Number.isFinite(Number(editAmount)) &&
+                  Number(editAmount) >= 0 && Number(editAmount) !== Number(editingPayment.membership_fee ?? editingPayment.amount) && (
                     <div className="flex items-center justify-between rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-3">
-                      <p className="text-xs font-medium text-gray-600">
-                        Revenue adjustment
-                      </p>
-
-                      <p
-                        className={`text-sm font-bold ${
-                          Number(editAmount) > Number(editingPayment.amount)
-                            ? "text-green-700"
-                            : "text-red-600"
-                        }`}
-                      >
-                        {Number(editAmount) > Number(editingPayment.amount)
-                          ? "+"
-                          : "-"}
-                        {inr(
-                          Math.abs(
-                            Number(editAmount) - Number(editingPayment.amount),
-                          ),
-                        )}
+                      <p className="text-xs font-medium text-gray-600">Revenue adjustment</p>
+                      <p className="text-sm font-bold text-[#17211A]">
+                        {inr(Number(editAmount) + Number(editingPayment.late_fee || 0) - Number(editingPayment.amount))}
                       </p>
                     </div>
                   )}
@@ -599,39 +623,58 @@ export default function MemberHistoryModal({
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-[#E8EDE9] rounded-xl border border-[#E8EDE9]">
+              <ul className="space-y-3">
                 {visible.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between gap-3 px-4 py-3.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#17211A]">
-                        {fmtDate(p.paid_on)}
-                      </p>
-                      <p className="text-xs text-[#829087]">
-                        {planName(p.plan_id)} · {fmtMode(p.mode)}
-                      </p>
+                  <li key={p.id} className="rounded-xl border border-[#E8EDE9] bg-white p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#17211A]">{fmtDate(p.paid_on)}</p>
+                        <p className="mt-1 text-xs text-[#829087]">{planName(p.plan_id)} · {fmtMode(p.mode)}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <div className="text-right">
+                          <p className="text-[10px] uppercase text-[#829087]">Total paid</p>
+                          <p className="text-base font-bold text-[#17211A]">{inr(p.amount)}</p>
+                        </div>
+                        <button type="button" onClick={() => openEditPayment(p)} disabled={editSaving}
+                          title="Edit payment" aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#DCE4DE] text-[#52772D] transition hover:bg-[#EEF4E8] disabled:opacity-50">
+                          <Pencil size={14} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <p className="text-sm font-bold text-[#17211A]">
-                        {inr(p.amount)}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => openEditPayment(p)}
-                        disabled={editSaving}
-                        title="Edit payment"
-                        aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
-                        className="flex h-8 w-8 cursor-pointer items-center
-      justify-center rounded-lg border border-[#DCE4DE]
-      text-[#52772D] transition hover:bg-[#EEF4E8]
-      disabled:opacity-50"
-                      >
-                        <Pencil size={14} />
-                      </button>
+                    <div className="mt-3 space-y-2 rounded-lg bg-[#F8FAF8] p-3 text-xs">
+                      <div className="flex justify-between gap-3">
+                        <span className="text-[#526157]">Membership fee</span>
+                        <span className="font-semibold text-[#17211A]">{inr(p.membership_fee ?? p.amount)}</span>
+                      </div>
+                      {Number(p.late_fee) > 0 && (
+                        <div className="flex justify-between gap-3 text-orange-600">
+                          <span>Late fee</span><span className="font-semibold">+{inr(p.late_fee)}</span>
+                        </div>
+                      )}
+                      {Number(p.late_fee_waived) > 0 && (
+                        <div className="flex justify-between gap-3 text-green-700">
+                          <span>Late fee waived</span><span className="font-semibold">{inr(p.late_fee_waived)}</span>
+                        </div>
+                      )}
                     </div>
+                    {(p.due_date || (p.period_start && p.period_end)) && (
+                      <div className="mt-3 space-y-2 border-t border-[#E8EDE9] pt-3 text-xs">
+                        {p.due_date && (
+                          <div className="flex justify-between gap-3">
+                            <span className="text-[#829087]">Due date</span>
+                            <span className="font-medium text-[#526157]">{fmtDate(p.due_date)}</span>
+                          </div>
+                        )}
+                        {p.period_start && p.period_end && (
+                          <div className="flex flex-wrap justify-between gap-2">
+                            <span className="text-[#829087]">Membership period</span>
+                            <span className="font-medium text-[#526157]">{fmtDate(p.period_start)} – {fmtDate(p.period_end)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

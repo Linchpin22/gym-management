@@ -119,6 +119,12 @@ export async function generateReceipt({
   amount,
   paidOn,
   nextDue,
+  membershipFee,
+  lateFee = 0,
+  lateFeeWaived = 0,
+  dueDate,
+  periodStart,
+  periodEnd,
 }) {
   const { jsPDF } = await import("jspdf");
 
@@ -275,7 +281,7 @@ export async function generateReceipt({
     setText(8, COLORS.muted);
 
     doc.text(
-      "Membership fee acknowledgement",
+      "Membership payment acknowledgement",
       W / 2,
       y,
       {
@@ -449,10 +455,9 @@ export async function generateReceipt({
       fmtDate(paidOn)
     );
 
-    detailRow(
-      "Membership Expiry",
-      fmtDate(nextDue)
-    );
+    if (dueDate) detailRow("Due Date", fmtDate(dueDate));
+    if (periodStart) detailRow("Period Start", fmtDate(periodStart));
+    detailRow("Membership Expiry", fmtDate(periodEnd || nextDue));
 
     // ==========================================
     // PAYMENT REFERENCE
@@ -488,6 +493,16 @@ export async function generateReceipt({
     // ==========================================
     // TOTAL AMOUNT PAID
     // ==========================================
+
+    setText(8, COLORS.darkGreen, "bold");
+    doc.text("PAYMENT BREAKDOWN", M, y);
+    y += 4;
+    divider(y);
+    y += 6;
+
+    detailRow("Membership Fee", fmtAmount(membershipFee ?? (Number(amount ?? 0) - Number(lateFee || 0))));
+    if (Number(lateFee) > 0) detailRow("Late Fee Collected", fmtAmount(lateFee));
+    if (Number(lateFeeWaived) > 0) detailRow("Late Fee Waived", fmtAmount(lateFeeWaived));
 
     const amountBoxHeight = 27;
 

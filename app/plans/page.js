@@ -14,6 +14,7 @@ import PlanModal from "@/components/plans/PlanModal";
 import PlansSkeleton from "@/components/plans/PlansSkeleton";
 import Footer from "@/components/shared/Footer";
 import ConfirmationModal from "@/components/shared/ConfirmationModal";
+import LateFeePolicy from "@/components/plans/LateFeePolicy";
 
 const INITIAL_FORM = {
   name: "",
@@ -364,6 +365,8 @@ export default function PlansPage() {
           memberCounts={memberCounts}
           onReactivate={(plan) => openConfirmation(plan, "reactivate")}
         />
+        {/* Late Fee Policy */}
+        {gym && <LateFeePolicy key={gym.id} gym={gym} onUpdate={setGym} />}
 
         {/* Footer Note */}
         <div className="mt-10 flex items-start gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4">

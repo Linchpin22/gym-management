@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
 
-import { today, addDays, daysLeft, getStatus } from "@/utils/memberUtils";
+import { today, addDays, getStatus } from "@/utils/memberUtils";
 import MembersHeader from "@/components/members/MembersHeader";
 import MembersBanner from "@/components/members/MembersBanner";
 import MembersStats from "@/components/members/MembersStats";
@@ -16,6 +16,7 @@ import MemberModals from "@/components/members/MemberModal";
 import MemberHistoryModal from "@/components/members/MemberHistoryModal";
 import { exportMembersToExcel } from "@/utils/exportMembers";
 import Footer from "@/components/shared/Footer";
+import { calculateLateFee } from "@/utils/lateFeeUtils";
 
 export default function MembersPage() {
   const router = useRouter();
@@ -59,18 +60,32 @@ export default function MembersPage() {
   const [joinDate, setJoinDate] = useState("");
 
   useEffect(() => {
-  setJoinDate(today());
-}, []);
+    setJoinDate(today());
+  }, []);
 
   // Renew form
   const [rPlanId, setRPlanId] = useState("");
   const [rAmount, setRAmount] = useState("");
   const [rMode, setRMode] = useState("cash");
 
+  const [rPaymentDate, setRPaymentDate] = useState("");
+  const [rWaiveLateFee, setRWaiveLateFee] = useState(false);
+
   // Adjust membership form
   const [adjustPlanId, setAdjustPlanId] = useState("");
   const [adjustExpiryDate, setAdjustExpiryDate] = useState("");
   const [adjustError, setAdjustError] = useState("");
+
+  const renewalCharges = calculateLateFee(
+    renewMember?.expiry_date,
+    rPaymentDate,
+    gym,
+  );
+
+  const applicableLateFee = rWaiveLateFee ? 0 : renewalCharges.lateFee;
+
+  const renewalTotal =
+    Math.round((Number(rAmount || 0) + applicableLateFee) * 100) / 100;
 
   // Fetch members and payments
   async function loadMembers(gymId = gym?.id) {
@@ -470,8 +485,18 @@ export default function MembersPage() {
         gym_id: gym.id,
         member_id: member.id,
         plan_id: plan.id,
+
         amount: Number(amount),
+        membership_fee: Number(amount),
+        late_fee: 0,
+        late_fee_waived: 0,
+
+        due_date: null,
         paid_on: today(),
+
+        period_start: joinDate,
+        period_end: expiry,
+
         mode,
       });
 
@@ -504,6 +529,9 @@ export default function MembersPage() {
     setRPlanId(plan ? String(plan.id) : "");
     setRAmount(plan ? String(plan.price) : "");
     setRMode("cash");
+
+    setRPaymentDate(today());
+    setRWaiveLateFee(false);
   }
 
   // Renew plan selection
@@ -517,82 +545,103 @@ export default function MembersPage() {
     }
   }
 
-  // Renew membership
-  async function renew(e) {
-    e.preventDefault();
+// Renew membership using atomic RPC
+async function renew(e) {
+  e.preventDefault();
+
+  if (saving) return;
+
+  setRenewError("");
+
+  if (!renewMember || !gym?.id) return;
+
+  // Validate selected plan
+  const plan = plans.find(
+    (p) => String(p.id) === String(rPlanId),
+  );
+
+  if (!plan) {
+    setRenewError("Please select a valid plan.");
+    return;
+  }
+
+  // Validate membership fee
+  const membershipFee = Number(rAmount);
+
+  if (
+    String(rAmount).trim() === "" ||
+    !Number.isFinite(membershipFee) ||
+    membershipFee < 0 ||
+    membershipFee > 99999999.99
+  ) {
+    setRenewError("Please enter a valid payment amount.");
+    return;
+  }
+
+  // Validate payment date
+  if (
+    !rPaymentDate ||
+    rPaymentDate > today() ||
+    (renewMember.join_date &&
+      rPaymentDate < renewMember.join_date)
+  ) {
+    setRenewError("Please select a valid payment date.");
+    return;
+  }
+
+  // Validate payment mode
+  if (!["cash", "upi", "card", "other"].includes(rMode)) {
+    setRenewError("Please select a valid payment mode.");
+    return;
+  }
+
+  setSaving(true);
+
+  try {
+    // Atomic membership renewal
+    const { data, error: rpcError } = await supabase.rpc(
+      "renew_membership",
+      {
+        p_gym_id: gym.id,
+        p_member_id: renewMember.id,
+        p_plan_id: plan.id,
+        p_membership_fee: membershipFee,
+        p_payment_date: rPaymentDate,
+        p_payment_mode: rMode,
+        p_waive_late_fee: rWaiveLateFee,
+        p_expected_expiry: renewMember.expiry_date || null,
+      },
+    );
+
+    if (rpcError) {
+      setRenewError(rpcError.message);
+      return;
+    }
+
+    if (!data?.success) {
+      setRenewError("Unable to renew membership.");
+      return;
+    }
+
+    // Reset renewal form
+    setRenewMember(null);
+    setRPlanId("");
+    setRAmount("");
+    setRMode("cash");
+    setRPaymentDate("");
+    setRWaiveLateFee(false);
     setRenewError("");
 
-    if (!renewMember || !gym?.id) return;
-
-    const plan = plans.find((p) => String(p.id) === String(rPlanId));
-
-    if (!plan) {
-      setRenewError("Please select a valid plan.");
-      return;
-    }
-
-    if (
-      rAmount === "" ||
-      !Number.isFinite(Number(rAmount)) ||
-      Number(rAmount) < 0
-    ) {
-      setRenewError("Please enter a valid payment amount.");
-      return;
-    }
-
-    setSaving(true);
-
-    try {
-      const left = daysLeft(renewMember.expiry_date);
-
-      const base =
-        left !== null && left >= 0 ? renewMember.expiry_date : today();
-
-      const newExpiry = addDays(base, plan.duration_days);
-
-      // Save payment first
-      const { error: pErr } = await supabase.from("payments").insert({
-        gym_id: gym.id,
-        member_id: renewMember.id,
-        plan_id: plan.id,
-        amount: Number(rAmount),
-        paid_on: today(),
-        mode: rMode,
-      });
-
-      if (pErr) {
-        setRenewError(pErr.message);
-        return;
-      }
-
-      // Update membership
-      const { error: uErr } = await supabase
-        .from("members")
-        .update({
-          expiry_date: newExpiry,
-          plan_id: plan.id,
-        })
-        .eq("id", renewMember.id)
-        .eq("gym_id", gym.id);
-
-      if (uErr) {
-        setRenewError(
-          "Payment saved, but membership update failed: " + uErr.message,
-        );
-
-        await loadMembers(gym.id);
-        return;
-      }
-
-      setRenewMember(null);
-
-      await loadMembers(gym.id);
-    } catch (err) {
-      setRenewError(err.message || "Unable to renew membership.");
-    } finally {
-      setSaving(false);
-    }
+    // Refresh members
+    await loadMembers(gym.id);
+  } catch (err) {
+    setRenewError(
+      err.message || "Unable to renew membership.",
+    );
+  } finally {
+    setSaving(false);
   }
+}
 
   // Download all members and all their payments as an Excel file
   async function handleExport() {
@@ -643,14 +692,26 @@ export default function MembersPage() {
         }
 
         // Create corresponding payment
-        const { error: paymentError } = await supabase.from("payments").insert({
-          gym_id: gym.id,
-          member_id: member.id,
-          plan_id: row.planId,
-          amount: row.amount,
-          paid_on: row.joinDate,
-          mode: row.mode,
-        });
+const { error: paymentError } = await supabase
+  .from("payments")
+  .insert({
+    gym_id: gym.id,
+    member_id: member.id,
+    plan_id: row.planId,
+
+    amount: Number(row.amount),
+    membership_fee: Number(row.amount),
+    late_fee: 0,
+    late_fee_waived: 0,
+
+    due_date: null,
+    paid_on: row.joinDate,
+
+    period_start: row.joinDate,
+    period_end: expiryDate,
+
+    mode: row.mode,
+  });
 
         if (paymentError) {
           // Compensate by deleting the member if payment creation fails.
@@ -786,15 +847,25 @@ export default function MembersPage() {
           mode,
           setMode,
 
-          // Joining date
-          joinDate,
-          setJoinDate,
           // Renewal form
           rPlanId,
           rAmount,
           setRAmount,
           rMode,
           setRMode,
+
+          rPaymentDate,
+          setRPaymentDate,
+          rWaiveLateFee,
+          setRWaiveLateFee,
+          renewalCharges,
+          applicableLateFee,
+          renewalTotal,
+
+          // Joining date
+          joinDate,
+          setJoinDate,
+         
 
           // Edit member form
           editName,

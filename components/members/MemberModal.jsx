@@ -303,7 +303,6 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
     </Modal>
   );
 }
-
 function RenewMemberModal({
   member,
   onClose,
@@ -313,112 +312,398 @@ function RenewMemberModal({
   form,
   handlers,
 }) {
-  const selectedPlan = plans.find((p) => String(p.id) === String(form.rPlanId));
+  const selectedPlan = plans.find(
+    (p) => String(p.id) === String(form.rPlanId)
+  );
 
-  const left = daysLeft(member.expiry_date);
+  const baseDate =
+    member.expiry_date || form.rPaymentDate;
 
-  const baseDate = left !== null && left >= 0 ? member.expiry_date : today();
+  const {
+    overdueDays,
+    graceDays,
+    chargeableDays,
+    lateFeeRate,
+    feeType,
+    lateFee,
+  } = form.renewalCharges;
+
+  const formatAmount = (amount) =>
+    Number(amount || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   return (
     <Modal
       title="Renew membership"
       subtitle={`Update the membership for ${member.name}.`}
-      onClose={onClose}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
     >
-     <form
-  onSubmit={handlers.renew}
-  className="flex min-h-0 flex-1 flex-col overflow-hidden"
->
-  <ModalBody>
-        <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-[#EEF4E8] text-[#52772D] flex items-center justify-center font-bold">
-              {member.name?.charAt(0)?.toUpperCase() || "M"}
+      <form
+        onSubmit={handlers.renew}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ModalBody>
+          {/* Member Information */}
+          <div className="rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
+                {member.name?.charAt(0)?.toUpperCase() || "M"}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold text-gray-900">
+                  {member.name}
+                </p>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  {member.phone}
+                </p>
+              </div>
+
+              <StatusBadge expiry={member.expiry_date} />
             </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-gray-900 truncate">{member.name}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-gray-200 pt-3">
+              <div>
+                <p className="text-xs text-gray-500">
+                  Joining date
+                </p>
 
-              <p className="text-xs text-gray-500 mt-1">{member.phone}</p>
+                <p className="mt-1 text-sm font-semibold text-gray-800">
+                  {formatDate(member.join_date)}
+                </p>
+              </div>
+
+              <div className="text-right">
+                <p className="text-xs text-gray-500">
+                  Current plan
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-gray-800">
+                  {member.plans?.name || "No plan"}
+                </p>
+              </div>
             </div>
-
-            <StatusBadge expiry={member.expiry_date} />
           </div>
 
-          <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200">
-            <div>
-              <p className="text-xs text-gray-500">Current expiry</p>
-              <p className="text-sm font-semibold text-gray-800 mt-1">
-                {formatDate(member.expiry_date)}
-              </p>
-            </div>
+          {/* Payment Schedule */}
+          <div>
+            <SectionTitle>Payment schedule</SectionTitle>
 
-            <div className="text-right">
-              <p className="text-xs text-gray-500">Current plan</p>
-              <p className="text-sm font-semibold text-gray-800 mt-1">
-                {member.plans?.name || "No plan"}
-              </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Payment due date">
+                <input
+                  type="date"
+                  value={member.expiry_date || ""}
+                  className={`${inputClass} !bg-gray-100`}
+                  readOnly
+                />
+              </Field>
+
+              <Field label="Payment date">
+                <input
+                  type="date"
+                  value={form.rPaymentDate}
+                  onChange={(e) =>
+                    form.setRPaymentDate(e.target.value)
+                  }
+                  min={member.join_date || undefined}
+                  max={today()}
+                  className={inputClass}
+                  disabled={saving}
+                  required
+                />
+              </Field>
             </div>
           </div>
-        </div>
 
-        <Field label="New membership plan">
-          <select
-            value={form.rPlanId}
-            onChange={(e) => handlers.onRenewPlanChange(e.target.value)}
-            className={inputClass}
-            required
-          >
-            {plans.map((plan) => (
-              <option key={plan.id} value={plan.id}>
-                {plan.name} · {plan.duration_days} days · ₹{plan.price}
-              </option>
-            ))}
-          </select>
-        </Field>
+          {/* Late Fee Details */}
+          {overdueDays > 0 && (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-amber-800">
+                  <CalendarDays size={17} />
 
-        {selectedPlan && (
-          <PlanExpiry
-            baseDate={baseDate}
-            duration={selectedPlan.duration_days}
-          />
-        )}
+                  <p className="text-sm font-semibold">
+                    Late payment
+                  </p>
+                </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Amount (₹)">
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.rAmount}
-              onChange={(e) => form.setRAmount(e.target.value)}
-              className={inputClass}
-              required
-            />
-          </Field>
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                  {overdueDays} days overdue
+                </span>
+              </div>
 
-          <Field label="Payment method">
-            <select
-              value={form.rMode}
-              onChange={(e) => form.setRMode(e.target.value)}
-              className={inputClass}
-            >
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="card">Card</option>
-              <option value="other">Other</option>
-            </select>
-          </Field>
-        </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-amber-700">
+                    Payment delay
+                  </span>
 
-    <FormError>{error}</FormError>
-  </ModalBody>
+                  <span className="font-medium text-gray-800">
+                    {overdueDays} days
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-amber-700">
+                    Grace period
+                  </span>
+
+                  <span className="font-medium text-gray-800">
+                    {graceDays} days
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-amber-700">
+                    Chargeable days
+                  </span>
+
+                  <span className="font-medium text-gray-800">
+                    {chargeableDays} days
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-amber-700">
+                    Late fee rate
+                  </span>
+
+                  <span className="font-medium text-gray-800">
+                    ₹{formatAmount(lateFeeRate)}
+                    {feeType === "daily"
+                      ? " / day"
+                      : " (Fixed)"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-amber-200 pt-3">
+                <span className="text-sm font-semibold text-amber-800">
+                  Applicable late fee
+                </span>
+
+                <span className="font-bold text-amber-800">
+                  ₹{formatAmount(lateFee)}
+                </span>
+              </div>
+
+              {lateFee === 0 && (
+                <p className="text-xs text-amber-700">
+                  {lateFeeRate === 0
+                    ? "Late fee charges are disabled."
+                    : "Payment is within the grace period."}
+                </p>
+              )}
+
+              {lateFee > 0 && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-200 bg-white/60 p-3">
+                  <input
+                    type="checkbox"
+                    checked={form.rWaiveLateFee}
+                    onChange={(e) =>
+                      form.setRWaiveLateFee(e.target.checked)
+                    }
+                    disabled={saving}
+                    className="mt-0.5 h-4 w-4 accent-[#719A43]"
+                  />
+
+                  <div>
+                    <p className="text-sm font-semibold text-amber-800">
+                      Waive late fee
+                    </p>
+
+                    <p className="mt-1 text-xs text-amber-700">
+                      Renew without collecting the late fee.
+                    </p>
+                  </div>
+                </label>
+              )}
+            </div>
+          )}
+
+          {/* Membership Details */}
+          <div className="border-t border-gray-100 pt-5">
+            <SectionTitle>Membership details</SectionTitle>
+
+            <Field label="Membership plan">
+              <select
+                value={form.rPlanId}
+                onChange={(e) =>
+                  handlers.onRenewPlanChange(e.target.value)
+                }
+                className={inputClass}
+                disabled={saving}
+                required
+              >
+                <option value="">Select membership plan</option>
+
+                {plans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} · {plan.duration_days} days · ₹
+                    {plan.price}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            {/* Membership Period */}
+            {selectedPlan && baseDate && (
+              <div className="mt-4 rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-4">
+                <div className="mb-3 flex items-center gap-2 text-[#52772D]">
+                  <CalendarDays size={17} />
+
+                  <p className="text-sm font-semibold">
+                    Renewed membership period
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-xs text-gray-500">
+                      Start date
+                    </p>
+
+                    <p className="mt-1 text-sm font-bold text-[#17211A]">
+                      {formatDate(baseDate)}
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500">
+                      New expiry date
+                    </p>
+
+                    <p className="mt-1 text-sm font-bold text-[#17211A]">
+                      {formatDate(
+                        addDays(
+                          baseDate,
+                          selectedPlan.duration_days
+                        )
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 border-t border-[#E4EED9] pt-3 text-xs leading-relaxed text-[#52772D]">
+                  Membership continues from the previous expiry
+                  date. Late payments do not extend the
+                  membership period.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Payment Details */}
+          <div className="border-t border-gray-100 pt-5">
+            <SectionTitle>Payment details</SectionTitle>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Membership fee (₹)">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.rAmount}
+                  onChange={(e) =>
+                    form.setRAmount(e.target.value)
+                  }
+                  className={inputClass}
+                  disabled={saving}
+                  required
+                />
+              </Field>
+
+              <Field label="Payment method">
+                <select
+                  value={form.rMode}
+                  onChange={(e) =>
+                    form.setRMode(e.target.value)
+                  }
+                  className={inputClass}
+                  disabled={saving}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                  <option value="other">Other</option>
+                </select>
+              </Field>
+            </div>
+          </div>
+
+          {/* Payment Summary */}
+          <div className="space-y-3 rounded-xl border border-gray-200 bg-[#FAFBFA] p-4">
+            <p className="text-sm font-semibold text-gray-800">
+              Payment summary
+            </p>
+
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-500">
+                Membership fee
+              </span>
+
+              <span className="font-medium text-gray-800">
+                ₹{formatAmount(form.rAmount)}
+              </span>
+            </div>
+
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-500">
+                Late fee
+              </span>
+
+              <span className="font-medium text-gray-800">
+                ₹{formatAmount(lateFee)}
+              </span>
+            </div>
+
+            {form.rWaiveLateFee && lateFee > 0 && (
+              <div className="flex justify-between text-sm text-green-700">
+                <span>Late fee waived</span>
+
+                <span className="font-medium">
+                  − ₹{formatAmount(lateFee)}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-t border-gray-200 pt-3">
+              <div>
+                <p className="text-sm font-bold text-[#17211A]">
+                  Total payable
+                </p>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  Including applicable late fee
+                </p>
+              </div>
+
+              <span className="text-xl font-bold text-[#17211A]">
+                ₹{formatAmount(form.renewalTotal)}
+              </span>
+            </div>
+          </div>
+
+          <FormError>{error}</FormError>
+        </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
           saving={saving}
-          disabled={!plans.length}
-          submitText="Confirm"
+          disabled={
+            !selectedPlan ||
+            !form.rPaymentDate ||
+            !Number.isFinite(form.renewalTotal) ||
+            form.rAmount === "" ||
+            Number(form.rAmount) < 0
+          }
+          submitText="Confirm renewal"
           loadingText="Processing..."
           icon={RefreshCw}
         />
@@ -426,7 +711,6 @@ function RenewMemberModal({
     </Modal>
   );
 }
-
 function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
   return (
     <Modal
