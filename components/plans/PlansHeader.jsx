@@ -1,6 +1,6 @@
 import { Dumbbell, Plus, Sparkles } from "lucide-react";
 
-export default function PlansHeader({ gymName, onCreate }) {
+export default function PlansHeader({ gymName, onCreate, readOnly = false }) {
   return (
     <div className="relative mb-9 overflow-hidden rounded-3xl bg-[#17211A] px-6 py-7 text-white shadow-lg sm:px-8 sm:py-8">
       <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[#8BC34A]/10 blur-2xl" />
@@ -33,7 +33,8 @@ export default function PlansHeader({ gymName, onCreate }) {
         <button
           type="button"
           onClick={onCreate}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8BC34A] px-5 py-3.5 text-sm font-bold text-[#17211A] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#9BD35B]"
+          disabled={readOnly}
+          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8BC34A] px-5 py-3.5 text-sm font-bold text-[#17211A] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#9BD35B] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={19} />
           Create New Plan

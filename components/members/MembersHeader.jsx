@@ -3,6 +3,7 @@ import { Plus, Dumbbell, FileSpreadsheet } from "lucide-react";
 
 export default function MembersHeader({
   gym,
+  readOnly = false,
   onAddMember,
   onImportMembers,
 }) {
@@ -24,7 +25,8 @@ export default function MembersHeader({
         <button
           type="button"
           onClick={onImportMembers}
-          className="inline-flex cursor-pointer items-center gap-2 border border-[#DCE6D5] bg-white hover:bg-[#F5F8F2] text-[#52772D] px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition"
+          disabled={readOnly}
+          className="inline-flex cursor-pointer items-center gap-2 border border-[#DCE6D5] bg-white hover:bg-[#F5F8F2] text-[#52772D] px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FileSpreadsheet size={17} />
           <span className="hidden sm:inline">Import Excel</span>
@@ -34,7 +36,8 @@ export default function MembersHeader({
         <button
           type="button"
           onClick={onAddMember}
-          className="inline-flex cursor-pointer items-center gap-2 bg-[#8BC34A] hover:bg-[#9BD45A] text-[#17211A] px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm"
+          disabled={readOnly}
+          className="inline-flex cursor-pointer items-center gap-2 bg-[#8BC34A] hover:bg-[#9BD45A] text-[#17211A] px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={17} />
           Add member

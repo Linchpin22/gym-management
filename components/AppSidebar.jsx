@@ -25,7 +25,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useSubscription } from "@/lib/subscription";
+import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
 import PlanBadge from "@/components/PlanBadge";
 import PlanCard from "@/components/PlanCard";
 import Image from "next/image";
@@ -53,7 +53,12 @@ export default function AppSidebar({ onLogout }) {
   const pathname = usePathname();
 
   // Plan info (loaded once, used by the sidebar badge and the profile modal)
-  const { gym: subGym, plans, refresh: refreshPlan } = useSubscription();
+  const {
+    gym: subGym,
+    plans,
+    refresh: refreshPlan,
+    readOnly,
+  } = useSubscriptionAccess();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(null);
@@ -98,6 +103,10 @@ export default function AppSidebar({ onLogout }) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (readOnly) setEditing(false);
+  }, [readOnly]);
 
   useEffect(() => {
     function handleEscape(e) {
@@ -206,7 +215,7 @@ export default function AppSidebar({ onLogout }) {
   async function handleSaveProfile(e) {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || readOnly) return;
 
     setProfileError("");
     setProfileSuccess("");
@@ -587,7 +596,7 @@ export default function AppSidebar({ onLogout }) {
                     </p>
                   </div>
 
-                  {!editing && gym && (
+                  {!editing && gym && !readOnly && (
                     <button
                       type="button"
                       onClick={() => {
@@ -624,7 +633,7 @@ export default function AppSidebar({ onLogout }) {
                         maxLength={80}
                         required
                         autoFocus
-                        disabled={saving}
+                        disabled={saving || readOnly}
                         placeholder="Enter gym name"
                         className={inputClass}
                       />
@@ -665,7 +674,7 @@ export default function AppSidebar({ onLogout }) {
                             )
                           }
                           maxLength={10}
-                          disabled={saving}
+                          disabled={saving || readOnly}
                           placeholder="Enter mobile number"
                           className={inputClass}
                         />
@@ -725,7 +734,7 @@ export default function AppSidebar({ onLogout }) {
                           setEditedRegistrationType(e.target.value);
                           setEditedRegistrationNumber("");
                         }}
-                        disabled={saving}
+                        disabled={saving || readOnly}
                         className={inputClass}
                       >
                         {REGISTRATION_TYPES.map((item) => (
@@ -772,7 +781,7 @@ export default function AppSidebar({ onLogout }) {
                           }
                           maxLength={100}
                           required
-                          disabled={saving}
+                          disabled={saving || readOnly}
                           placeholder={
                             editedRegistrationType === "gst"
                               ? "Enter GSTIN"
@@ -854,7 +863,7 @@ export default function AppSidebar({ onLogout }) {
                 <button
                   type="submit"
                   form="gym-profile-form"
-                  disabled={saving || !editedGymName.trim()}
+                  disabled={saving || readOnly || !editedGymName.trim()}
                   className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8BC34A] px-4 py-3 text-sm font-bold text-[#17211A] transition hover:bg-[#7FB53E] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? (

@@ -15,6 +15,7 @@ import PlansSkeleton from "@/components/plans/PlansSkeleton";
 import Footer from "@/components/shared/Footer";
 import ConfirmationModal from "@/components/shared/ConfirmationModal";
 import LateFeePolicy from "@/components/plans/LateFeePolicy";
+import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
 
 const INITIAL_FORM = {
   name: "",
@@ -24,6 +25,7 @@ const INITIAL_FORM = {
 
 export default function PlansPage() {
   const router = useRouter();
+  const { readOnly } = useSubscriptionAccess();
 
   const [gym, setGym] = useState(null);
   const [plans, setPlans] = useState([]);
@@ -45,6 +47,13 @@ export default function PlansPage() {
   const isReactivating = confirmation?.type === "reactivate";
 
   const associatedMemberCount = memberCounts[confirmation?.plan?.id] || 0;
+
+  useEffect(() => {
+    if (!readOnly) return;
+
+    setModalOpen(false);
+    setConfirmation(null);
+  }, [readOnly]);
 
   useEffect(() => {
     initializePage();
@@ -129,6 +138,8 @@ export default function PlansPage() {
 
   // Open create modal
   function openCreateModal() {
+    if (readOnly) return;
+
     setEditingPlan(null);
     setForm({ ...INITIAL_FORM });
     setError("");
@@ -137,6 +148,8 @@ export default function PlansPage() {
 
   // Open edit modal
   function openEditModal(plan) {
+    if (readOnly) return;
+
     setEditingPlan(plan);
 
     setForm({
@@ -170,6 +183,8 @@ export default function PlansPage() {
   // Create or update plan
   async function handleSubmit(e) {
     e.preventDefault();
+    if (readOnly) return;
+
     setError("");
 
     const name = form.name.trim();
@@ -236,6 +251,8 @@ export default function PlansPage() {
 
   // Open plan status confirmation
   function openConfirmation(plan, type) {
+    if (readOnly) return;
+
     setActionError("");
     setConfirmation({ plan, type });
   }
@@ -250,7 +267,7 @@ export default function PlansPage() {
 
   // Activate or deactivate plan after confirmation
   async function handlePlanStatusChange() {
-    if (!gym?.id || !confirmation?.plan?.id || actionLoading) {
+    if (readOnly || !gym?.id || !confirmation?.plan?.id || actionLoading) {
       return;
     }
 
@@ -303,7 +320,11 @@ export default function PlansPage() {
     <div className="mt-16 min-h-screen bg-[#F5F7F6] text-[#17211A] md:mt-0">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
         {/* Header */}
-        <PlansHeader gymName={gym?.name} onCreate={openCreateModal} />
+        <PlansHeader
+          gymName={gym?.name}
+          onCreate={openCreateModal}
+          readOnly={readOnly}
+        />
 
         {/* Statistics */}
         <PlansStats
@@ -343,7 +364,9 @@ export default function PlansPage() {
 
         {/* Active Plans */}
         {activePlans.length === 0 ? (
-          <PlansEmptyState onCreate={openCreateModal} />
+          <PlansEmptyState
+            onCreate={readOnly ? undefined : openCreateModal}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {activePlans.map((plan, index) => (
@@ -352,8 +375,12 @@ export default function PlansPage() {
                 plan={plan}
                 index={index}
                 memberCount={memberCounts[plan.id] || 0}
-                onEdit={openEditModal}
-                onDeactivate={(plan) => openConfirmation(plan, "deactivate")}
+                onEdit={readOnly ? undefined : openEditModal}
+                onDeactivate={
+                  readOnly
+                    ? undefined
+                    : (plan) => openConfirmation(plan, "deactivate")
+                }
               />
             ))}
           </div>
@@ -363,10 +390,21 @@ export default function PlansPage() {
         <InactivePlans
           plans={inactivePlans}
           memberCounts={memberCounts}
-          onReactivate={(plan) => openConfirmation(plan, "reactivate")}
+          onReactivate={
+            readOnly
+              ? undefined
+              : (plan) => openConfirmation(plan, "reactivate")
+          }
         />
         {/* Late Fee Policy */}
-        {gym && <LateFeePolicy key={gym.id} gym={gym} onUpdate={setGym} />}
+        {gym && (
+          <LateFeePolicy
+            key={gym.id}
+            gym={gym}
+            onUpdate={setGym}
+            readOnly={readOnly}
+          />
+        )}
 
         {/* Footer Note */}
         <div className="mt-10 flex items-start gap-3 rounded-2xl border border-[#E6ECE7] bg-white p-4">
@@ -389,7 +427,7 @@ export default function PlansPage() {
       </div>
 
       {/* Create / Edit Modal */}
-      {modalOpen && (
+      {modalOpen && !readOnly && (
         <PlanModal
           editingPlan={editingPlan}
           form={form}
@@ -403,7 +441,7 @@ export default function PlansPage() {
       {/* Deactivate Plan Confirmation */}
       {/* Plan Status Confirmation */}
       <ConfirmationModal
-        open={Boolean(confirmation)}
+        open={Boolean(confirmation) && !readOnly}
         variant={isReactivating ? "success" : "danger"}
         title={
           isReactivating

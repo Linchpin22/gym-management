@@ -59,26 +59,32 @@ export default function PlanCard({
           />
         </div>
 
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => onEdit(plan)}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4DE] py-3 text-sm font-bold text-[#435047] transition hover:border-[#B8D2A8] hover:bg-[#F3F8EF] hover:text-[#527C35]"
-          >
-            <Pencil size={15} />
-            Edit Plan
-          </button>
+        {(onEdit || onDeactivate) && (
+          <div className="flex gap-3">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(plan)}
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4DE] py-3 text-sm font-bold text-[#435047] transition hover:border-[#B8D2A8] hover:bg-[#F3F8EF] hover:text-[#527C35]"
+              >
+                <Pencil size={15} />
+                Edit Plan
+              </button>
+            )}
 
-          <button
-            type="button"
-            onClick={() => onDeactivate(plan)}
-            className="flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-red-100 text-red-500 transition hover:border-red-200 hover:bg-red-50"
-            title="Deactivate plan"
-            aria-label={`Deactivate ${plan.name}`}
-          >
-            <Trash2 size={17} />
-          </button>
-        </div>
+            {onDeactivate && (
+              <button
+                type="button"
+                onClick={() => onDeactivate(plan)}
+                className="flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-red-100 text-red-500 transition hover:border-red-200 hover:bg-red-50"
+                title="Deactivate plan"
+                aria-label={`Deactivate ${plan.name}`}
+              >
+                <Trash2 size={17} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import ConfirmationModal from "../shared/ConfirmationModal";
+import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
 
 const CATEGORIES = [
   "Rent",
@@ -19,9 +20,21 @@ const MODES = ["Cash", "UPI", "Card", "Bank Transfer"];
 
 const COLUMNS = "id, gym_id, amount, paid_on, category, paid_to, mode, note";
 const VISIBLE_COUNT = 8;
+const amountPattern = "(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})";
 
 const fmt = (v) =>
   `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+function sanitizeAmount(value) {
+  const [whole, ...fraction] = value.replace(/[^\d.]/g, "").split(".");
+  return fraction.length
+    ? `${whole || "0"}.${fraction.join("").slice(0, 2)}`
+    : whole;
+}
+
+function sanitizeExpenseText(value) {
+  return value.replace(/[^\p{L}\p{M}\p{N} .,;:!?()'"&/+%#@₹-]/gu, "");
+}
 
 const formatDate = (date) =>
   date
@@ -50,6 +63,7 @@ export default function ExpenseManager({
   onUpdated,
   onDeleted,
 }) {
+  const { readOnly } = useSubscriptionAccess();
   const [form, setForm] = useState(() => emptyForm(today));
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -61,7 +75,22 @@ export default function ExpenseManager({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  useEffect(() => {
+    if (!readOnly) return;
+
+    setEditingId(null);
+    setExpenseToDelete(null);
+  }, [readOnly]);
+
+  const set = (key) => (e) => {
+    const value =
+      key === "amount"
+        ? sanitizeAmount(e.target.value)
+        : key === "paid_to" || key === "note"
+          ? sanitizeExpenseText(e.target.value)
+          : e.target.value;
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   // Keep legacy values selectable when editing an old expense.
   const categoryOptions = CATEGORIES.includes(form.category)
@@ -76,6 +105,8 @@ export default function ExpenseManager({
   }
 
   function startEdit(expense) {
+    if (readOnly) return;
+
     setEditingId(expense.id);
     setError("");
     setForm({
@@ -93,7 +124,7 @@ export default function ExpenseManager({
   async function handleSubmit(e) {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || readOnly) return;
 
     setError("");
 
@@ -159,6 +190,8 @@ export default function ExpenseManager({
   }
 
   function openDeleteConfirmation(expense) {
+    if (readOnly) return;
+
     setDeleteError("");
     setExpenseToDelete(expense);
   }
@@ -171,7 +204,15 @@ export default function ExpenseManager({
   }
 
   async function handleDelete() {
-    if (!gymId || !expenseToDelete?.id || deleting || saving) return;
+    if (
+      readOnly ||
+      !gymId ||
+      !expenseToDelete?.id ||
+      deleting ||
+      saving
+    ) {
+      return;
+    }
 
     const id = expenseToDelete.id;
 
@@ -202,7 +243,7 @@ export default function ExpenseManager({
   }
 
   const input =
-    "w-full border border-gray-200 text-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#52772D]";
+    "w-full min-w-0 border border-gray-200 text-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#52772D]";
 
   const sorted = [...expenses].sort((a, b) => {
     const byDate = (b.paid_on || "").localeCompare(a.paid_on || "");
@@ -215,98 +256,104 @@ export default function ExpenseManager({
     <section className="bg-white border border-gray-100 rounded-2xl p-5 sm:p-6 shadow-sm">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Form */}
-        <div ref={formRef}>
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-[#17211A]">
-              {editingId ? "Edit Expense" : "Add Expense"}
-            </h3>
+        {!readOnly && (
+          <div ref={formRef}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-[#17211A]">
+                {editingId ? "Edit Expense" : "Add Expense"}
+              </h3>
 
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gray-500 hover:text-red-600"
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gray-500 hover:text-red-600"
+                >
+                  <X size={14} />
+                  Cancel edit
+                </button>
+              )}
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="Amount (₹)"
+                aria-label="Amount"
+                value={form.amount}
+                onChange={set("amount")}
+                pattern={amountPattern}
+                title="Enter a non-negative amount with up to 2 decimal places."
+                className={input}
+              />
+              <input
+                type="date"
+                aria-label="Date"
+                value={form.paid_on}
+                max={today}
+                onChange={set("paid_on")}
+                className={`${input} max-w-full`}
+              />
+
+              <select
+                aria-label="Category"
+                value={form.category}
+                onChange={set("category")}
+                className={input}
               >
-                <X size={14} />
-                Cancel edit
+                {categoryOptions.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Paid via"
+                value={form.mode}
+                onChange={set("mode")}
+                className={input}
+              >
+                {modeOptions.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+
+              <input
+                placeholder="Paid to (landlord, vendor, trainer...)"
+                aria-label="Paid to"
+                value={form.paid_to}
+                onChange={set("paid_to")}
+                className={`${input} sm:col-span-2`}
+              />
+              <input
+                placeholder="Note (optional)"
+                aria-label="Note"
+                value={form.note}
+                onChange={set("note")}
+                className={`${input} sm:col-span-2`}
+              />
+
+              {error && (
+                <p className="text-sm text-red-600 sm:col-span-2">{error}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving || !gymId}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 bg-[#17211A] text-white px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50 sm:col-span-2"
+              >
+                {editingId ? <Save size={15} /> : <Plus size={15} />}
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Save changes"
+                    : "Add expense"}
               </button>
-            )}
+            </form>
           </div>
-
-          <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3 mt-4">
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="Amount (₹)"
-              aria-label="Amount"
-              value={form.amount}
-              onChange={set("amount")}
-              className={input}
-            />
-            <input
-              type="date"
-              aria-label="Date"
-              value={form.paid_on}
-              max={today}
-              onChange={set("paid_on")}
-              className={input}
-            />
-
-            <select
-              aria-label="Category"
-              value={form.category}
-              onChange={set("category")}
-              className={input}
-            >
-              {categoryOptions.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Paid via"
-              value={form.mode}
-              onChange={set("mode")}
-              className={input}
-            >
-              {modeOptions.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-
-            <input
-              placeholder="Paid to (landlord, vendor, trainer...)"
-              aria-label="Paid to"
-              value={form.paid_to}
-              onChange={set("paid_to")}
-              className={`${input} col-span-2`}
-            />
-            <input
-              placeholder="Note (optional)"
-              aria-label="Note"
-              value={form.note}
-              onChange={set("note")}
-              className={`${input} col-span-2`}
-            />
-
-            {error && (
-              <p className="col-span-2 text-sm text-red-600">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={saving || !gymId}
-              className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-2 bg-[#17211A] text-white px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
-            >
-              {editingId ? <Save size={15} /> : <Plus size={15} />}
-              {saving
-                ? "Saving..."
-                : editingId
-                  ? "Save changes"
-                  : "Add expense"}
-            </button>
-          </form>
-        </div>
+        )}
 
         {/* Recent list */}
         <div>
@@ -359,26 +406,30 @@ export default function ExpenseManager({
                     </div>
 
                     {/* Edit action */}
-                    <button
-                      type="button"
-                      onClick={() => startEdit(e)}
-                      disabled={saving}
-                      aria-label="Edit expense"
-                      className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-[#DCE8D4] bg-[#F0F5EC] text-[#52772D] transition active:scale-95 disabled:opacity-50"
-                    >
-                      <Pencil size={19} />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => startEdit(e)}
+                        disabled={saving}
+                        aria-label="Edit expense"
+                        className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-[#DCE8D4] bg-[#F0F5EC] text-[#52772D] transition active:scale-95 disabled:opacity-50"
+                      >
+                        <Pencil size={19} />
+                      </button>
+                    )}
 
                     {/* Delete action */}
-                    <button
-                      type="button"
-                      onClick={() => openDeleteConfirmation(e)}
-                      disabled={saving || deleting}
-                      aria-label="Delete expense"
-                      className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-red-100 bg-red-50 text-red-600 transition active:scale-95 disabled:opacity-50"
-                    >
-                      <Trash2 size={19} />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => openDeleteConfirmation(e)}
+                        disabled={saving || deleting}
+                        aria-label="Delete expense"
+                        className="flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-red-100 bg-red-50 text-red-600 transition active:scale-95 disabled:opacity-50"
+                      >
+                        <Trash2 size={19} />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -398,7 +449,7 @@ export default function ExpenseManager({
       </div>
 
       <ConfirmationModal
-        open={Boolean(expenseToDelete)}
+        open={Boolean(expenseToDelete) && !readOnly}
         variant="danger"
         title="Delete expense?"
         description="Are you sure you want to delete this expense? This action cannot be undone."

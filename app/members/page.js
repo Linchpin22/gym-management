@@ -17,9 +17,24 @@ import MemberHistoryModal from "@/components/members/MemberHistoryModal";
 import { exportMembersToExcel } from "@/utils/exportMembers";
 import Footer from "@/components/shared/Footer";
 import { calculateLateFee } from "@/utils/lateFeeUtils";
+import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
+
+const EXPORT_ENABLED_PLAN_CODES = new Set([
+  "Semiannual",
+  "Web-Yearly",
+  "yearly",
+]);
+
+function normalizePlanCode(code) {
+  return String(code || "")
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, "-");
+}
 
 export default function MembersPage() {
   const router = useRouter();
+  const { gym: subscriptionGym, readOnly } = useSubscriptionAccess();
 
   // Gym data
   const [gym, setGym] = useState(null);
@@ -75,6 +90,20 @@ export default function MembersPage() {
   const [adjustPlanId, setAdjustPlanId] = useState("");
   const [adjustExpiryDate, setAdjustExpiryDate] = useState("");
   const [adjustError, setAdjustError] = useState("");
+  const exportPlanAllowed = EXPORT_ENABLED_PLAN_CODES.has(
+    normalizePlanCode(subscriptionGym?.sub_plan),
+  );
+  const exportEnabled = exportPlanAllowed && !readOnly;
+
+  useEffect(() => {
+    if (!readOnly) return;
+
+    setShowAdd(false);
+    setShowImport(false);
+    setRenewMember(null);
+    setEditingMember(null);
+    setAdjustingMember(null);
+  }, [readOnly]);
 
   const renewalCharges = calculateLateFee(
     renewMember?.expiry_date,
@@ -250,6 +279,8 @@ export default function MembersPage() {
   }
 
   function openAdjustMembership(member) {
+    if (readOnly) return;
+
     setAdjustError("");
 
     setAdjustPlanId(member.plan_id ? String(member.plan_id) : "");
@@ -262,7 +293,7 @@ export default function MembersPage() {
   async function adjustMembership(e) {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || readOnly) return;
 
     setAdjustError("");
 
@@ -324,6 +355,8 @@ export default function MembersPage() {
   }
 
   function openEditMember(member) {
+    if (readOnly) return;
+
     setEditError("");
 
     setEditName(member.name || "");
@@ -337,7 +370,7 @@ export default function MembersPage() {
   async function updateMember(e) {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || readOnly) return;
 
     setEditError("");
 
@@ -419,7 +452,7 @@ export default function MembersPage() {
   async function addMember(e) {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || readOnly) return;
 
     setError("");
 
@@ -520,6 +553,8 @@ export default function MembersPage() {
 
   // Open renewal modal
   function openRenew(member) {
+    if (readOnly) return;
+
     setRenewError("");
     setRenewMember(member);
 
@@ -549,7 +584,7 @@ export default function MembersPage() {
 async function renew(e) {
   e.preventDefault();
 
-  if (saving) return;
+  if (saving || readOnly) return;
 
   setRenewError("");
 
@@ -645,7 +680,7 @@ async function renew(e) {
 
   // Download all members and all their payments as an Excel file
   async function handleExport() {
-    if (!gym?.id || exporting) return;
+    if (!gym?.id || exporting || !exportEnabled) return;
     setExporting(true);
 
     try {
@@ -658,7 +693,7 @@ async function renew(e) {
   }
 
   async function importMembers(rows) {
-    if (!gym?.id || !rows.length) return;
+    if (readOnly || !gym?.id || !rows.length) return;
 
     setSaving(true);
 
@@ -763,6 +798,7 @@ const { error: paymentError } = await supabase
     <div className="min-h-screen mt-16 md:mt-0 bg-[#F5F7F6]">
       <MembersHeader
         gym={gym}
+        readOnly={readOnly}
         onAddMember={() => {
           resetAddForm();
           setShowAdd(true);
@@ -789,16 +825,22 @@ const { error: paymentError } = await supabase
           setSearch={setSearch}
           filter={filter}
           setFilter={setFilter}
-          onRenew={openRenew}
+          onRenew={readOnly ? undefined : openRenew}
           onViewHistory={setHistoryMember}
-          onEdit={openEditMember}
-          onAdjustMembership={openAdjustMembership}
+          onEdit={readOnly ? undefined : openEditMember}
+          onAdjustMembership={readOnly ? undefined : openAdjustMembership}
           onExport={handleExport}
+          exportEnabled={exportEnabled}
+          exportPlanAllowed={exportPlanAllowed}
           exporting={exporting}
-          onAddMember={() => {
-            resetAddForm();
-            setShowAdd(true);
-          }}
+          onAddMember={
+            readOnly
+              ? undefined
+              : () => {
+                resetAddForm();
+                setShowAdd(true);
+              }
+          }
         />
 
         <Footer />
@@ -809,6 +851,7 @@ const { error: paymentError } = await supabase
           member={historyMember}
           plans={plans}
           gymName={gym?.name}
+          readOnly={readOnly}
           onClose={() => setHistoryMember(null)}
           onRenew={(m) => {
             setHistoryMember(null);
@@ -818,6 +861,7 @@ const { error: paymentError } = await supabase
       )}
 
       <MemberModals
+        readOnly={readOnly}
         showAdd={showAdd}
         setShowAdd={setShowAdd}
         showImport={showImport}

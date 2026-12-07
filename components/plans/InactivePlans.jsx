@@ -56,14 +56,16 @@ export default function InactivePlans({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onReactivate(plan)}
-              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE8D5] px-4 py-2.5 text-sm font-bold text-[#548333] transition hover:bg-[#F0F5EC]"
-            >
-              <Power size={15} />
-              Reactivate
-            </button>
+            {onReactivate && (
+              <button
+                type="button"
+                onClick={() => onReactivate(plan)}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE8D5] px-4 py-2.5 text-sm font-bold text-[#548333] transition hover:bg-[#F0F5EC]"
+              >
+                <Power size={15} />
+                Reactivate
+              </button>
+            )}
           </div>
         ))}
       </div>
