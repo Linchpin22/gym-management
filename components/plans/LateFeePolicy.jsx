@@ -30,18 +30,12 @@ const FEE_TYPES = [
 const inputClass =
   "w-full rounded-xl border border-[#E6ECE7] bg-[#FAFBFA] px-4 py-3 text-sm outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15 disabled:opacity-60";
 
-export default function LateFeePolicy({ gym, onUpdate }) {
-  const [lateFee, setLateFee] = useState(
-    String(gym?.late_fee ?? 0)
-  );
+export default function LateFeePolicy({ gym, onUpdate, readOnly = false }) {
+  const [lateFee, setLateFee] = useState(String(gym?.late_fee ?? 0));
 
-  const [graceDays, setGraceDays] = useState(
-    String(gym?.grace_days ?? 0)
-  );
+  const [graceDays, setGraceDays] = useState(String(gym?.grace_days ?? 0));
 
-  const [feeType, setFeeType] = useState(
-    gym?.late_fee_type || "fixed"
-  );
+  const [feeType, setFeeType] = useState(gym?.late_fee_type || "fixed");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -75,10 +69,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
     }).format(amount);
 
   function calculateLateFee(overdueDays) {
-    const chargeableDays = Math.max(
-      0,
-      overdueDays - days
-    );
+    const chargeableDays = Math.max(0, overdueDays - days);
 
     if (chargeableDays === 0 || fee === 0) {
       return 0;
@@ -96,7 +87,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
   async function handleSave(e) {
     e.preventDefault();
 
-    if (saving || !gym?.id || !hasChanges) return;
+    if (saving || readOnly || !gym?.id || !hasChanges) return;
 
     setError("");
     setSuccess("");
@@ -130,9 +121,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
 
       setSuccess("Late fee policy updated successfully.");
     } catch (err) {
-      setError(
-        err.message || "Unable to update late fee policy."
-      );
+      setError(err.message || "Unable to update late fee policy.");
     } finally {
       setSaving(false);
     }
@@ -142,9 +131,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
     <section className="mt-10">
       {/* Section Header */}
       <div className="mb-5">
-        <h2 className="text-xl font-bold tracking-tight">
-          Late Fee Policy
-        </h2>
+        <h2 className="text-xl font-bold tracking-tight">Late Fee Policy</h2>
 
         <p className="mt-1 text-sm text-[#829087]">
           Manage late payment charges across all membership plans.
@@ -185,71 +172,65 @@ export default function LateFeePolicy({ gym, onUpdate }) {
         {/* Form Body */}
         <div className="space-y-6 p-5 sm:p-6">
           {/* Late Fee Type */}
-          <fieldset disabled={saving}>
+          <fieldset disabled={saving || readOnly}>
             <legend className="mb-3 text-sm font-semibold text-[#435047]">
               Late fee type
             </legend>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {FEE_TYPES.map(
-                ({ value, label, description, Icon }) => {
-                  const selected = feeType === value;
+              {FEE_TYPES.map(({ value, label, description, Icon }) => {
+                const selected = feeType === value;
 
-                  return (
-                    <label
-                      key={value}
-                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                return (
+                  <label
+                    key={value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                      selected
+                        ? "border-[#8BC34A] bg-[#F3F8ED]"
+                        : "border-[#E6ECE7] bg-white hover:bg-[#FAFBFA]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="late_fee_type"
+                      value={value}
+                      checked={selected}
+                      onChange={() => handleChange(setFeeType, value)}
+                      className="sr-only"
+                    />
+
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                         selected
-                          ? "border-[#8BC34A] bg-[#F3F8ED]"
-                          : "border-[#E6ECE7] bg-white hover:bg-[#FAFBFA]"
+                          ? "bg-[#E5F0D9] text-[#52772D]"
+                          : "bg-gray-100 text-gray-500"
                       }`}
                     >
-                      <input
-                        type="radio"
-                        name="late_fee_type"
-                        value={value}
-                        checked={selected}
-                        onChange={() =>
-                          handleChange(setFeeType, value)
-                        }
-                        className="sr-only"
-                      />
+                      <Icon size={19} />
+                    </div>
 
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                          selected
-                            ? "bg-[#E5F0D9] text-[#52772D]"
-                            : "bg-gray-100 text-gray-500"
-                        }`}
-                      >
-                        <Icon size={19} />
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#17211A]">
+                        {label}
+                      </p>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#17211A]">
-                          {label}
-                        </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#829087]">
+                        {description}
+                      </p>
+                    </div>
 
-                        <p className="mt-1 text-xs leading-relaxed text-[#829087]">
-                          {description}
-                        </p>
-                      </div>
-
-                      <div
-                        className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                          selected
-                            ? "border-[#719A43]"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        {selected && (
-                          <div className="h-2 w-2 rounded-full bg-[#719A43]" />
-                        )}
-                      </div>
-                    </label>
-                  );
-                }
-              )}
+                    <div
+                      className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                        selected ? "border-[#719A43]" : "border-gray-300"
+                      }`}
+                    >
+                      {selected && (
+                        <div className="h-2 w-2 rounded-full bg-[#719A43]" />
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
 
@@ -260,23 +241,21 @@ export default function LateFeePolicy({ gym, onUpdate }) {
                 htmlFor="late-fee"
                 className="text-sm font-semibold text-[#435047]"
               >
-                {isDaily
-                  ? "Late fee per day (₹)"
-                  : "Late fee amount (₹)"}
+                {isDaily ? "Late fee per day (₹)" : "Late fee amount (₹)"}
               </label>
 
               <input
                 id="late-fee"
-                type="number"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]+"
                 min="0"
                 max="99999999.99"
                 step="0.01"
                 value={lateFee}
-                onChange={(e) =>
-                  handleChange(setLateFee, e.target.value)
-                }
+                onChange={(e) => handleChange(setLateFee, e.target.value)}
                 className={inputClass}
-                disabled={saving}
+                disabled={saving || readOnly}
                 required
               />
 
@@ -295,16 +274,16 @@ export default function LateFeePolicy({ gym, onUpdate }) {
 
               <input
                 id="grace-days"
-                type="number"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]+"
                 min="0"
                 max="2147483647"
                 step="1"
                 value={graceDays}
-                onChange={(e) =>
-                  handleChange(setGraceDays, e.target.value)
-                }
+                onChange={(e) => handleChange(setGraceDays, e.target.value)}
                 className={inputClass}
-                disabled={saving}
+                disabled={saving || readOnly}
                 required
               />
 
@@ -317,10 +296,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
           {/* Policy Information */}
           {isValid && (
             <div className="flex items-start gap-3 rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-4">
-              <Info
-                size={18}
-                className="mt-0.5 shrink-0 text-[#668D43]"
-              />
+              <Info size={18} className="mt-0.5 shrink-0 text-[#668D43]" />
 
               <div>
                 <p className="text-sm font-semibold text-[#52772D]">
@@ -352,36 +328,32 @@ export default function LateFeePolicy({ gym, onUpdate }) {
               </div>
 
               <div className="divide-y divide-[#E6ECE7]">
-                {[days, days + 1, days + 3, days + 7].map(
-                  (overdueDays) => {
-                    const amount = calculateLateFee(overdueDays);
+                {[days, days + 1, days + 3, days + 7].map((overdueDays) => {
+                  const amount = calculateLateFee(overdueDays);
 
-                    return (
-                      <div
-                        key={overdueDays}
-                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                  return (
+                    <div
+                      key={overdueDays}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                    >
+                      <span className="text-[#647067]">
+                        {overdueDays === 0
+                          ? "On due date"
+                          : `${overdueDays} ${
+                              overdueDays === 1 ? "day" : "days"
+                            } overdue`}
+                      </span>
+
+                      <span
+                        className={`font-semibold ${
+                          amount > 0 ? "text-amber-700" : "text-[#5B853A]"
+                        }`}
                       >
-                        <span className="text-[#647067]">
-                          {overdueDays === 0
-                            ? "On due date"
-                            : `${overdueDays} ${
-                                overdueDays === 1 ? "day" : "days"
-                              } overdue`}
-                        </span>
-
-                        <span
-                          className={`font-semibold ${
-                            amount > 0
-                              ? "text-amber-700"
-                              : "text-[#5B853A]"
-                          }`}
-                        >
-                          {formatCurrency(amount)}
-                        </span>
-                      </div>
-                    );
-                  }
-                )}
+                        {formatCurrency(amount)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -414,7 +386,7 @@ export default function LateFeePolicy({ gym, onUpdate }) {
           <button
             type="submit"
             disabled={
-              saving || !hasChanges || !isValid || !gym?.id
+              readOnly || saving || !hasChanges || !isValid || !gym?.id
             }
             className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#17211A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#304B32] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >

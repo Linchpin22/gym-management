@@ -16,8 +16,16 @@ import { downloadReceipt, shareReceipt } from "@/utils/receipt";
 import { FaWhatsapp } from "react-icons/fa";
 
 const SHOW_FIRST = 5;
+const amountPattern = "(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})";
 
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+function sanitizeAmount(value) {
+  const [whole, ...fraction] = value.replace(/[^\d.]/g, "").split(".");
+  return fraction.length
+    ? `${whole || "0"}.${fraction.join("").slice(0, 2)}`
+    : whole;
+}
 
 // "2026-11-22" -> "22 Nov 2026" (no timezone shifts)
 function fmtDate(str) {
@@ -50,6 +58,7 @@ export default function MemberHistoryModal({
   onClose,
   onRenew,
   onPaymentUpdated,
+  readOnly = false,
 }) {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -111,7 +120,13 @@ export default function MemberHistoryModal({
     };
   }, [onClose, editingPayment, editSaving]);
 
+  useEffect(() => {
+    if (readOnly) setEditingPayment(null);
+  }, [readOnly]);
+
   function openEditPayment(payment) {
+    if (readOnly) return;
+
     setEditError("");
     setEditAmount(String(payment.membership_fee ?? payment.amount ?? ""));
     setEditMode(payment.mode || "cash");
@@ -132,7 +147,7 @@ export default function MemberHistoryModal({
   async function updatePayment(e) {
     e.preventDefault();
 
-    if (editSaving || !editingPayment) return;
+    if (editSaving || readOnly || !editingPayment) return;
 
     setEditError("");
 
@@ -495,14 +510,17 @@ export default function MemberHistoryModal({
                     </label>
 
                     <input
-                      type="number"
-                      min="0"
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={editAmount}
-                      onChange={(e) => setEditAmount(e.target.value)}
+                      onChange={(e) =>
+                        setEditAmount(sanitizeAmount(e.target.value))
+                      }
                       disabled={editSaving}
                       required
-                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
+                      pattern={amountPattern}
+                      title="Enter a non-negative amount with up to 2 decimal places."
+                      className="w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
                     />
                   </div>
 
@@ -516,7 +534,7 @@ export default function MemberHistoryModal({
                       onChange={(e) => setEditMode(e.target.value)}
                       disabled={editSaving}
                       required
-                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
+                      className="w-full min-w-0 max-w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
                     >
                       <option value="cash">Cash</option>
                       <option value="upi">UPI</option>
@@ -540,7 +558,7 @@ export default function MemberHistoryModal({
                     max={today()}
                     disabled={editSaving || Boolean(editingPayment.due_date)}
                     required
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
+                    className="w-full min-w-0 max-w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
                   />
                 </div>
 
@@ -636,11 +654,13 @@ export default function MemberHistoryModal({
                           <p className="text-[10px] uppercase text-[#829087]">Total paid</p>
                           <p className="text-base font-bold text-[#17211A]">{inr(p.amount)}</p>
                         </div>
-                        <button type="button" onClick={() => openEditPayment(p)} disabled={editSaving}
-                          title="Edit payment" aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#DCE4DE] text-[#52772D] transition hover:bg-[#EEF4E8] disabled:opacity-50">
-                          <Pencil size={14} />
-                        </button>
+                        {!readOnly && (
+                          <button type="button" onClick={() => openEditPayment(p)} disabled={editSaving}
+                            title="Edit payment" aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#DCE4DE] text-[#52772D] transition hover:bg-[#EEF4E8] disabled:opacity-50">
+                            <Pencil size={14} />
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className="mt-3 space-y-2 rounded-lg bg-[#F8FAF8] p-3 text-xs">
@@ -708,7 +728,7 @@ export default function MemberHistoryModal({
               <button
                 type="submit"
                 form="edit-payment-form"
-                disabled={editSaving}
+                disabled={editSaving || readOnly}
                 className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#17211A] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#304B32] disabled:opacity-50"
               >
                 {editSaving ? (
@@ -732,14 +752,16 @@ export default function MemberHistoryModal({
                   WhatsApp
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => onRenew(member)}
-                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8BC34A] px-4 py-3.5 text-sm font-bold text-[#17211A] transition hover:bg-[#7FB53E]"
-              >
-                <RefreshCw size={16} />
-                Renew
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => onRenew(member)}
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8BC34A] px-4 py-3.5 text-sm font-bold text-[#17211A] transition hover:bg-[#7FB53E]"
+                >
+                  <RefreshCw size={16} />
+                  Renew
+                </button>
+              )}
             </>
           )}
         </div>

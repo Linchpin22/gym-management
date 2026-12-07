@@ -17,7 +17,21 @@ import {
 import ImportMembersModal from "./ImportMembersModal";
 
 const inputClass =
-  "w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 outline-none focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15 transition placeholder:text-gray-400 bg-[#FAFBFA] focus:bg-white";
+  "w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 outline-none focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15 transition placeholder:text-gray-400 bg-[#FAFBFA] focus:bg-white";
+const dateInputClass = `${inputClass} max-w-full`;
+const namePattern = "[\\p{L}\\p{M} .'-]{2,80}";
+const amountPattern = "(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})";
+
+function sanitizeName(value) {
+  return value.replace(/[^\p{L}\p{M} .'-]/gu, "").slice(0, 80);
+}
+
+function sanitizeAmount(value) {
+  const [whole, ...fraction] = value.replace(/[^\d.]/g, "").split(".");
+  return fraction.length
+    ? `${whole || "0"}.${fraction.join("").slice(0, 2)}`
+    : whole;
+}
 
 function Modal({ title, subtitle, onClose, children }) {
   return (
@@ -186,9 +200,12 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
               <Field label="Full name">
                 <input
                   value={form.name}
-                  onChange={(e) => form.setName(e.target.value)}
+                  onChange={(e) => form.setName(sanitizeName(e.target.value))}
                   placeholder="Enter member name"
                   className={inputClass}
+                  pattern={namePattern}
+                  maxLength={80}
+                  title="Use 2 to 80 letters, spaces, apostrophes, periods, or hyphens."
                   required
                 />
               </Field>
@@ -241,7 +258,7 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
                   value={form.joinDate}
                   onChange={(e) => form.setJoinDate(e.target.value)}
                   max={today()}
-                  className={`${inputClass} min-h-12 min-w-0`}
+                  className={`${dateInputClass} min-h-12`}
                   disabled={saving}
                   required
                 />
@@ -262,13 +279,16 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Amount (₹)">
                 <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={form.amount}
-                  onChange={(e) => form.setAmount(e.target.value)}
+                  onChange={(e) =>
+                    form.setAmount(sanitizeAmount(e.target.value))
+                  }
                   placeholder="Amount"
                   className={inputClass}
+                  pattern={amountPattern}
+                  title="Enter a non-negative amount with up to 2 decimal places."
                   required
                 />
               </Field>
@@ -303,6 +323,7 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
     </Modal>
   );
 }
+
 function RenewMemberModal({
   member,
   onClose,
@@ -312,12 +333,9 @@ function RenewMemberModal({
   form,
   handlers,
 }) {
-  const selectedPlan = plans.find(
-    (p) => String(p.id) === String(form.rPlanId)
-  );
+  const selectedPlan = plans.find((p) => String(p.id) === String(form.rPlanId));
 
-  const baseDate =
-    member.expiry_date || form.rPaymentDate;
+  const baseDate = member.expiry_date || form.rPaymentDate;
 
   const {
     overdueDays,
@@ -359,9 +377,7 @@ function RenewMemberModal({
                   {member.name}
                 </p>
 
-                <p className="mt-1 text-xs text-gray-500">
-                  {member.phone}
-                </p>
+                <p className="mt-1 text-xs text-gray-500">{member.phone}</p>
               </div>
 
               <StatusBadge expiry={member.expiry_date} />
@@ -369,9 +385,7 @@ function RenewMemberModal({
 
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-gray-200 pt-3">
               <div>
-                <p className="text-xs text-gray-500">
-                  Joining date
-                </p>
+                <p className="text-xs text-gray-500">Joining date</p>
 
                 <p className="mt-1 text-sm font-semibold text-gray-800">
                   {formatDate(member.join_date)}
@@ -379,9 +393,7 @@ function RenewMemberModal({
               </div>
 
               <div className="text-right">
-                <p className="text-xs text-gray-500">
-                  Current plan
-                </p>
+                <p className="text-xs text-gray-500">Current plan</p>
 
                 <p className="mt-1 text-sm font-semibold text-gray-800">
                   {member.plans?.name || "No plan"}
@@ -399,7 +411,7 @@ function RenewMemberModal({
                 <input
                   type="date"
                   value={member.expiry_date || ""}
-                  className={`${inputClass} !bg-gray-100`}
+                  className={`${dateInputClass} !bg-gray-100`}
                   readOnly
                 />
               </Field>
@@ -408,12 +420,10 @@ function RenewMemberModal({
                 <input
                   type="date"
                   value={form.rPaymentDate}
-                  onChange={(e) =>
-                    form.setRPaymentDate(e.target.value)
-                  }
+                  onChange={(e) => form.setRPaymentDate(e.target.value)}
                   min={member.join_date || undefined}
                   max={today()}
-                  className={inputClass}
+                  className={dateInputClass}
                   disabled={saving}
                   required
                 />
@@ -428,9 +438,7 @@ function RenewMemberModal({
                 <div className="flex items-center gap-2 text-amber-800">
                   <CalendarDays size={17} />
 
-                  <p className="text-sm font-semibold">
-                    Late payment
-                  </p>
+                  <p className="text-sm font-semibold">Late payment</p>
                 </div>
 
                 <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
@@ -440,9 +448,7 @@ function RenewMemberModal({
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-amber-700">
-                    Payment delay
-                  </span>
+                  <span className="text-amber-700">Payment delay</span>
 
                   <span className="font-medium text-gray-800">
                     {overdueDays} days
@@ -450,9 +456,7 @@ function RenewMemberModal({
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-amber-700">
-                    Grace period
-                  </span>
+                  <span className="text-amber-700">Grace period</span>
 
                   <span className="font-medium text-gray-800">
                     {graceDays} days
@@ -460,9 +464,7 @@ function RenewMemberModal({
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-amber-700">
-                    Chargeable days
-                  </span>
+                  <span className="text-amber-700">Chargeable days</span>
 
                   <span className="font-medium text-gray-800">
                     {chargeableDays} days
@@ -470,15 +472,11 @@ function RenewMemberModal({
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-amber-700">
-                    Late fee rate
-                  </span>
+                  <span className="text-amber-700">Late fee rate</span>
 
                   <span className="font-medium text-gray-800">
                     ₹{formatAmount(lateFeeRate)}
-                    {feeType === "daily"
-                      ? " / day"
-                      : " (Fixed)"}
+                    {feeType === "daily" ? " / day" : " (Fixed)"}
                   </span>
                 </div>
               </div>
@@ -506,9 +504,7 @@ function RenewMemberModal({
                   <input
                     type="checkbox"
                     checked={form.rWaiveLateFee}
-                    onChange={(e) =>
-                      form.setRWaiveLateFee(e.target.checked)
-                    }
+                    onChange={(e) => form.setRWaiveLateFee(e.target.checked)}
                     disabled={saving}
                     className="mt-0.5 h-4 w-4 accent-[#719A43]"
                   />
@@ -534,9 +530,7 @@ function RenewMemberModal({
             <Field label="Membership plan">
               <select
                 value={form.rPlanId}
-                onChange={(e) =>
-                  handlers.onRenewPlanChange(e.target.value)
-                }
+                onChange={(e) => handlers.onRenewPlanChange(e.target.value)}
                 className={inputClass}
                 disabled={saving}
                 required
@@ -545,8 +539,7 @@ function RenewMemberModal({
 
                 {plans.map((plan) => (
                   <option key={plan.id} value={plan.id}>
-                    {plan.name} · {plan.duration_days} days · ₹
-                    {plan.price}
+                    {plan.name} · {plan.duration_days} days · ₹{plan.price}
                   </option>
                 ))}
               </select>
@@ -565,9 +558,7 @@ function RenewMemberModal({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-gray-500">
-                      Start date
-                    </p>
+                    <p className="text-xs text-gray-500">Start date</p>
 
                     <p className="mt-1 text-sm font-bold text-[#17211A]">
                       {formatDate(baseDate)}
@@ -575,25 +566,19 @@ function RenewMemberModal({
                   </div>
 
                   <div className="text-right">
-                    <p className="text-xs text-gray-500">
-                      New expiry date
-                    </p>
+                    <p className="text-xs text-gray-500">New expiry date</p>
 
                     <p className="mt-1 text-sm font-bold text-[#17211A]">
                       {formatDate(
-                        addDays(
-                          baseDate,
-                          selectedPlan.duration_days
-                        )
+                        addDays(baseDate, selectedPlan.duration_days),
                       )}
                     </p>
                   </div>
                 </div>
 
                 <p className="mt-3 border-t border-[#E4EED9] pt-3 text-xs leading-relaxed text-[#52772D]">
-                  Membership continues from the previous expiry
-                  date. Late payments do not extend the
-                  membership period.
+                  Membership continues from the previous expiry date. Late
+                  payments do not extend the membership period.
                 </p>
               </div>
             )}
@@ -606,14 +591,15 @@ function RenewMemberModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Membership fee (₹)">
                 <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={form.rAmount}
                   onChange={(e) =>
-                    form.setRAmount(e.target.value)
+                    form.setRAmount(sanitizeAmount(e.target.value))
                   }
                   className={inputClass}
+                  pattern={amountPattern}
+                  title="Enter a non-negative amount with up to 2 decimal places."
                   disabled={saving}
                   required
                 />
@@ -622,9 +608,7 @@ function RenewMemberModal({
               <Field label="Payment method">
                 <select
                   value={form.rMode}
-                  onChange={(e) =>
-                    form.setRMode(e.target.value)
-                  }
+                  onChange={(e) => form.setRMode(e.target.value)}
                   className={inputClass}
                   disabled={saving}
                 >
@@ -644,9 +628,7 @@ function RenewMemberModal({
             </p>
 
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">
-                Membership fee
-              </span>
+              <span className="text-gray-500">Membership fee</span>
 
               <span className="font-medium text-gray-800">
                 ₹{formatAmount(form.rAmount)}
@@ -654,9 +636,7 @@ function RenewMemberModal({
             </div>
 
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">
-                Late fee
-              </span>
+              <span className="text-gray-500">Late fee</span>
 
               <span className="font-medium text-gray-800">
                 ₹{formatAmount(lateFee)}
@@ -667,9 +647,7 @@ function RenewMemberModal({
               <div className="flex justify-between text-sm text-green-700">
                 <span>Late fee waived</span>
 
-                <span className="font-medium">
-                  − ₹{formatAmount(lateFee)}
-                </span>
+                <span className="font-medium">− ₹{formatAmount(lateFee)}</span>
               </div>
             )}
 
@@ -720,84 +698,90 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
         if (!saving) onClose();
       }}
     >
-    <form
-  onSubmit={handlers.updateMember}
-  className="flex min-h-0 flex-1 flex-col overflow-hidden"
->
-  <ModalBody>
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
-            {member.name?.charAt(0)?.toUpperCase() || "M"}
+      <form
+        onSubmit={handlers.updateMember}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ModalBody>
+          <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
+              {member.name?.charAt(0)?.toUpperCase() || "M"}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-gray-900">{member.name}</p>
+
+              <p className="mt-1 text-xs text-gray-500">
+                {member.plans?.name || "No plan"}
+              </p>
+            </div>
+
+            <StatusBadge expiry={member.expiry_date} />
           </div>
 
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-gray-900">{member.name}</p>
+          <div>
+            <SectionTitle>Member information</SectionTitle>
 
-            <p className="mt-1 text-xs text-gray-500">
-              {member.plans?.name || "No plan"}
+            <div className="space-y-4">
+              <Field label="Full name">
+                <input
+                  value={form.editName}
+                  onChange={(e) =>
+                    form.setEditName(sanitizeName(e.target.value))
+                  }
+                  placeholder="Enter member name"
+                  className={inputClass}
+                  pattern={namePattern}
+                  maxLength={80}
+                  title="Use 2 to 80 letters, spaces, apostrophes, periods, or hyphens."
+                  disabled={saving}
+                  required
+                />
+              </Field>
+
+              <Field label="Phone number">
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={form.editPhone}
+                  onChange={(e) =>
+                    form.setEditPhone(
+                      e.target.value.replace(/\D/g, "").slice(0, 10),
+                    )
+                  }
+                  placeholder="10-digit mobile number"
+                  maxLength={10}
+                  pattern="[0-9]{10}"
+                  title="Please enter a valid 10-digit mobile number"
+                  className={inputClass}
+                  disabled={saving}
+                  required
+                />
+              </Field>
+
+              <Field label="Joining date">
+                <input
+                  type="date"
+                  value={form.editJoinDate}
+                  onChange={(e) => form.setEditJoinDate(e.target.value)}
+                  max={today()}
+                  className={dateInputClass}
+                  disabled={saving}
+                  required
+                />
+              </Field>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-3">
+            <p className="text-xs leading-relaxed text-[#52772D]">
+              Changes to personal information will not affect membership expiry,
+              plans or payment history.
             </p>
           </div>
 
-          <StatusBadge expiry={member.expiry_date} />
-        </div>
-
-        <div>
-          <SectionTitle>Member information</SectionTitle>
-
-          <div className="space-y-4">
-            <Field label="Full name">
-              <input
-                value={form.editName}
-                onChange={(e) => form.setEditName(e.target.value)}
-                placeholder="Enter member name"
-                className={inputClass}
-                disabled={saving}
-                required
-              />
-            </Field>
-
-            <Field label="Phone number">
-              <input
-                type="tel"
-                inputMode="numeric"
-                value={form.editPhone}
-                onChange={(e) =>
-                  form.setEditPhone(
-                    e.target.value.replace(/\D/g, "").slice(0, 10),
-                  )
-                }
-                placeholder="10-digit mobile number"
-                maxLength={10}
-                pattern="[0-9]{10}"
-                className={inputClass}
-                disabled={saving}
-                required
-              />
-            </Field>
-
-            <Field label="Joining date">
-              <input
-                type="date"
-                value={form.editJoinDate}
-                onChange={(e) => form.setEditJoinDate(e.target.value)}
-                max={today()}
-                className={inputClass}
-                disabled={saving}
-                required
-              />
-            </Field>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-3">
-          <p className="text-xs leading-relaxed text-[#52772D]">
-            Changes to personal information will not affect membership expiry,
-            plans or payment history.
-          </p>
-        </div>
-
           <FormError>{error}</FormError>
-  </ModalBody>
+        </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
@@ -828,112 +812,116 @@ function AdjustMembershipModal({
         if (!saving) onClose();
       }}
     >
-     <form
-  onSubmit={handlers.adjustMembership}
-  className="flex min-h-0 flex-1 flex-col overflow-hidden"
->
-  <ModalBody>
-        {/* Member information */}
-        <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 shrink-0 rounded-xl bg-[#EEF4E8] text-[#52772D] flex items-center justify-center font-bold">
-              {member.name?.charAt(0)?.toUpperCase() || "M"}
+      <form
+        onSubmit={handlers.adjustMembership}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ModalBody>
+          {/* Member information */}
+          <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 shrink-0 rounded-xl bg-[#EEF4E8] text-[#52772D] flex items-center justify-center font-bold">
+                {member.name?.charAt(0)?.toUpperCase() || "M"}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-gray-900 truncate">
+                  {member.name}
+                </p>
+
+                <p className="text-xs text-gray-500 mt-1">{member.phone}</p>
+              </div>
+
+              <StatusBadge expiry={member.expiry_date} />
             </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-gray-900 truncate">{member.name}</p>
+            <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200">
+              <div>
+                <p className="text-xs text-gray-500">Current plan</p>
 
-              <p className="text-xs text-gray-500 mt-1">{member.phone}</p>
+                <p className="text-sm font-semibold text-gray-800 mt-1">
+                  {member.plans?.name || "No plan"}
+                </p>
+              </div>
+
+              <div className="text-right">
+                <p className="text-xs text-gray-500">Current expiry</p>
+
+                <p className="text-sm font-semibold text-gray-800 mt-1">
+                  {formatDate(member.expiry_date)}
+                </p>
+              </div>
             </div>
-
-            <StatusBadge expiry={member.expiry_date} />
           </div>
 
-          <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200">
-            <div>
-              <p className="text-xs text-gray-500">Current plan</p>
+          {/* Membership form */}
+          <div>
+            <SectionTitle>Membership adjustment</SectionTitle>
 
-              <p className="text-sm font-semibold text-gray-800 mt-1">
-                {member.plans?.name || "No plan"}
-              </p>
-            </div>
+            <div className="space-y-4">
+              <Field label="Membership plan">
+                <select
+                  value={form.adjustPlanId}
+                  onChange={(e) => form.setAdjustPlanId(e.target.value)}
+                  className={inputClass}
+                  disabled={saving}
+                  required
+                >
+                  <option value="">Select membership plan</option>
 
-            <div className="text-right">
-              <p className="text-xs text-gray-500">Current expiry</p>
+                  {plans.map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} · {plan.duration_days} days
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-              <p className="text-sm font-semibold text-gray-800 mt-1">
-                {formatDate(member.expiry_date)}
-              </p>
+              <Field label="Membership expiry date">
+                <input
+                  type="date"
+                  value={form.adjustExpiryDate}
+                  onChange={(e) => form.setAdjustExpiryDate(e.target.value)}
+                  min={member.join_date || undefined}
+                  className={dateInputClass}
+                  disabled={saving}
+                  required
+                />
+              </Field>
             </div>
           </div>
-        </div>
 
-        {/* Membership form */}
-        <div>
-          <SectionTitle>Membership adjustment</SectionTitle>
+          {/* Updated membership preview */}
+          {form.adjustExpiryDate && (
+            <div className="flex items-center justify-between rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-4">
+              <div>
+                <p className="text-xs text-gray-500">
+                  Updated membership status
+                </p>
 
-          <div className="space-y-4">
-            <Field label="Membership plan">
-              <select
-                value={form.adjustPlanId}
-                onChange={(e) => form.setAdjustPlanId(e.target.value)}
-                className={inputClass}
-                disabled={saving}
-                required
-              >
-                <option value="">Select membership plan</option>
+                <p className="text-sm font-bold text-[#17211A] mt-1">
+                  {formatDate(form.adjustExpiryDate)}
+                </p>
+              </div>
 
-                {plans.map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.name} · {plan.duration_days} days
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Membership expiry date">
-              <input
-                type="date"
-                value={form.adjustExpiryDate}
-                onChange={(e) => form.setAdjustExpiryDate(e.target.value)}
-                min={member.join_date || undefined}
-                className={inputClass}
-                disabled={saving}
-                required
-              />
-            </Field>
-          </div>
-        </div>
-
-        {/* Updated membership preview */}
-        {form.adjustExpiryDate && (
-          <div className="flex items-center justify-between rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-4">
-            <div>
-              <p className="text-xs text-gray-500">Updated membership status</p>
-
-              <p className="text-sm font-bold text-[#17211A] mt-1">
-                {formatDate(form.adjustExpiryDate)}
-              </p>
+              <StatusBadge expiry={form.adjustExpiryDate} />
             </div>
+          )}
 
-            <StatusBadge expiry={form.adjustExpiryDate} />
+          {/* Important information */}
+          <div className="rounded-xl border border-orange-100 bg-orange-50 p-4">
+            <p className="text-sm font-semibold text-orange-800">
+              No payment will be recorded
+            </p>
+
+            <p className="mt-1 text-xs leading-relaxed text-orange-700">
+              This action only updates membership details. To record a new
+              payment, use the Renew membership option instead.
+            </p>
           </div>
-        )}
 
-        {/* Important information */}
-        <div className="rounded-xl border border-orange-100 bg-orange-50 p-4">
-          <p className="text-sm font-semibold text-orange-800">
-            No payment will be recorded
-          </p>
-
-          <p className="mt-1 text-xs leading-relaxed text-orange-700">
-            This action only updates membership details. To record a new
-            payment, use the Renew membership option instead.
-          </p>
-        </div>
-
-        <FormError>{error}</FormError>
-  </ModalBody>
+          <FormError>{error}</FormError>
+        </ModalBody>
 
         <ModalButtons
           onCancel={onClose}
@@ -949,6 +937,7 @@ function AdjustMembershipModal({
 }
 
 export default function MemberModals({
+  readOnly = false,
   showAdd,
   setShowAdd,
   showImport,
@@ -972,7 +961,7 @@ export default function MemberModals({
 }) {
   return (
     <>
-      {showAdd && (
+      {showAdd && !readOnly && (
         <AddMemberModal
           onClose={() => {
             setShowAdd(false);
@@ -986,7 +975,7 @@ export default function MemberModals({
         />
       )}
 
-      {showImport && (
+      {showImport && !readOnly && (
         <ImportMembersModal
           onClose={() => setShowImport(false)}
           plans={plans}
@@ -996,7 +985,7 @@ export default function MemberModals({
         />
       )}
 
-      {renewMember && (
+      {renewMember && !readOnly && (
         <RenewMemberModal
           member={renewMember}
           onClose={() => setRenewMember(null)}
@@ -1008,7 +997,7 @@ export default function MemberModals({
         />
       )}
 
-      {editingMember && (
+      {editingMember && !readOnly && (
         <EditMemberModal
           member={editingMember}
           onClose={() => setEditingMember(null)}
@@ -1019,7 +1008,7 @@ export default function MemberModals({
         />
       )}
 
-      {adjustingMember && (
+      {adjustingMember && !readOnly && (
         <AdjustMembershipModal
           member={adjustingMember}
           plans={plans}

@@ -80,17 +80,19 @@ function MemberActions({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={() => onRenew(member)}
-        className="flex cursor-pointer items-center gap-1.5
-          rounded-lg bg-[#17211A] px-3 py-2 text-xs
-          font-semibold text-white transition
-          hover:bg-[#304B32]"
-      >
-        <RefreshCw size={14} />
-        Renew
-      </button>
+      {onRenew && (
+        <button
+          type="button"
+          onClick={() => onRenew(member)}
+          className="flex cursor-pointer items-center gap-1.5
+            rounded-lg bg-[#17211A] px-3 py-2 text-xs
+            font-semibold text-white transition
+            hover:bg-[#304B32]"
+        >
+          <RefreshCw size={14} />
+          Renew
+        </button>
+      )}
 
       <a
         href={waLink(
@@ -171,7 +173,7 @@ function EmptyState({ search, filter, onAddMember }) {
           : "Add your first member and start managing your gym community."}
       </p>
 
-      {!hasFilter && (
+      {!hasFilter && onAddMember && (
         <button
           type="button"
           onClick={onAddMember}
@@ -365,17 +367,19 @@ function MobileActions({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => onRenew(member)}
-        className="flex h-12 flex-1 cursor-pointer items-center
-          justify-center gap-2 rounded-xl bg-[#17211A]
-          text-sm font-semibold text-white
-          active:bg-[#304B32]"
-      >
-        <RefreshCw size={16} />
-        Renew
-      </button>
+      {onRenew && (
+        <button
+          type="button"
+          onClick={() => onRenew(member)}
+          className="flex h-12 flex-1 cursor-pointer items-center
+            justify-center gap-2 rounded-xl bg-[#17211A]
+            text-sm font-semibold text-white
+            active:bg-[#304B32]"
+        >
+          <RefreshCw size={16} />
+          Renew
+        </button>
+      )}
 
       <a
         href={waLink(
@@ -560,6 +564,8 @@ export default function MembersTable({
   onEdit,
   onAdjustMembership,
   onExport,
+  exportEnabled = true,
+  exportPlanAllowed = true,
   exporting = false,
   onAddMember,
 }) {
@@ -661,7 +667,16 @@ export default function MembersTable({
               <button
                 type="button"
                 onClick={onExport}
-                disabled={exporting || members.length === 0}
+                disabled={
+                  exporting || members.length === 0 || !exportEnabled
+                }
+                title={
+                  !exportPlanAllowed
+                    ? "Excel export is available on Semiannual, Web-Yearly, and Yearly plans."
+                    : !exportEnabled
+                      ? "Excel export is unavailable while the subscription is read-only."
+                      : undefined
+                }
                 className="flex h-[46px] shrink-0 cursor-pointer
                   items-center justify-center gap-2 rounded-xl
                   border border-[#DCE4DE] bg-white px-4

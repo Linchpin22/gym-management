@@ -21,14 +21,16 @@ export default function PlansEmptyState({ onCreate }) {
           price to give your members flexible options.
         </p>
 
-        <button
-          type="button"
-          onClick={onCreate}
-          className="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#8BC34A] px-5 py-3 text-sm font-bold text-[#17211A] shadow-sm transition hover:bg-[#7FB53E]"
-        >
-          <Plus size={18} />
-          Create First Plan
-        </button>
+        {onCreate && (
+          <button
+            type="button"
+            onClick={onCreate}
+            className="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#8BC34A] px-5 py-3 text-sm font-bold text-[#17211A] shadow-sm transition hover:bg-[#7FB53E]"
+          >
+            <Plus size={18} />
+            Create First Plan
+          </button>
+        )}
       </div>
     </div>
   );

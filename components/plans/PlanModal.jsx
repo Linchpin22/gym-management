@@ -68,6 +68,8 @@ export default function PlanModal({
               onChange={(e) => onChange("name", e.target.value)}
               placeholder="e.g. Monthly Membership"
               required
+              pattern="[\p{L}\p{M}\p{N} .,\-_\(\)&\/+'₹]+"
+              title="Only letters, numbers and common special characters are allowed"
               className="w-full rounded-xl border border-[#DCE4DE] bg-[#FAFBFA] px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#8BC34A] focus:bg-white focus:ring-4 focus:ring-[#8BC34A]/10"
             />
           </div>
@@ -80,20 +82,24 @@ export default function PlanModal({
             <div className="relative">
               <CalendarDays
                 size={18}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#829087]"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#829087]"
               />
 
               <input
-                type="number"
-                min="1"
-                step="1"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*[1-9][0-9]*"
                 value={form.duration_days}
-                onChange={(e) => onChange("duration_days", e.target.value)}
+                onChange={(e) => {
+                  if (/^[0-9]*$/.test(e.target.value)) {
+                    onChange("duration_days", e.target.value);
+                  }
+                }}
                 required
                 className="w-full rounded-xl border border-[#DCE4DE] bg-[#FAFBFA] py-3 pl-11 pr-16 text-sm outline-none transition focus:border-[#8BC34A] focus:bg-white focus:ring-4 focus:ring-[#8BC34A]/10"
               />
 
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-[#829087]">
+              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-[#829087]">
                 Days
               </span>
             </div>
@@ -107,15 +113,19 @@ export default function PlanModal({
             <div className="relative">
               <IndianRupee
                 size={18}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#829087]"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#829087]"
               />
 
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                pattern="[0-9]+(\.[0-9]{1,2})?"
                 value={form.price}
-                onChange={(e) => onChange("price", e.target.value)}
+                onChange={(e) => {
+                  if (/^[0-9]*(\.[0-9]{0,2})?$/.test(e.target.value)) {
+                    onChange("price", e.target.value);
+                  }
+                }}
                 placeholder="e.g. 1500"
                 required
                 className="w-full rounded-xl border border-[#DCE4DE] bg-[#FAFBFA] py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#8BC34A] focus:bg-white focus:ring-4 focus:ring-[#8BC34A]/10"
