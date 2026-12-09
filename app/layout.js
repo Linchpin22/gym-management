@@ -3,6 +3,7 @@ import LayoutShell from "@/components/LayoutShell";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import PWAProvider from "@/components/PWAProvider";
+import SplashScreenProvider from "@/components/SplashScreenProvider";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -68,7 +69,9 @@ export default function RootLayout({ children }) {
       <body className={`${poppins.className} min-h-full`}>
         <PWAProvider>
           <ServiceWorkerRegister />
-          <LayoutShell>{children}</LayoutShell>
+          <SplashScreenProvider>
+            <LayoutShell>{children}</LayoutShell>
+          </SplashScreenProvider>
         </PWAProvider>
       </body>
     </html>
