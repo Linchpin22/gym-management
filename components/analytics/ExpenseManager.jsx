@@ -5,6 +5,8 @@ import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import ConfirmationModal from "../shared/ConfirmationModal";
 import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 const CATEGORIES = [
   "Rent",
@@ -290,14 +292,35 @@ export default function ExpenseManager({
                 title="Enter a non-negative amount with up to 2 decimal places."
                 className={input}
               />
-              <input
-                type="date"
-                aria-label="Date"
-                value={form.paid_on}
-                max={today}
-                onChange={set("paid_on")}
-                className={`${input} max-w-full`}
-              />
+             <DatePicker
+  selected={
+    form.paid_on
+      ? new Date(`${form.paid_on}T00:00:00`)
+      : null
+  }
+  onChange={(date) => {
+    let value = "";
+
+    if (date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+
+      value = `${year}-${month}-${day}`;
+    }
+
+    set("paid_on")({ target: { value } });
+  }}
+  dateFormat="dd/MM/yyyy"
+  placeholderText="DD/MM/YYYY"
+  maxDate={new Date(`${today}T00:00:00`)}
+  ariaLabel="Date"
+  className={`${input} max-w-full`}
+  wrapperClassName="w-full"
+  showMonthDropdown
+  showYearDropdown
+  dropdownMode="select"
+/>
 
               <select
                 aria-label="Category"

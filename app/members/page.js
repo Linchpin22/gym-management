@@ -18,6 +18,7 @@ import { exportMembersToExcel } from "@/utils/exportMembers";
 import Footer from "@/components/shared/Footer";
 import { calculateLateFee } from "@/utils/lateFeeUtils";
 import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
+import DeleteMemberModal from "@/components/members/DeleteMemberModal";
 
 const EXPORT_ENABLED_PLAN_CODES = new Set([
   "Semiannual",
@@ -59,6 +60,8 @@ export default function MembersPage() {
   const [exporting, setExporting] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [adjustingMember, setAdjustingMember] = useState(null);
+  const [deletingMember, setDeletingMember] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
 
   // Edit member form
   const [editName, setEditName] = useState("");
@@ -103,6 +106,8 @@ export default function MembersPage() {
     setRenewMember(null);
     setEditingMember(null);
     setAdjustingMember(null);
+    setDeletingMember(null);
+    setDeleteError("");
   }, [readOnly]);
 
   const renewalCharges = calculateLateFee(
@@ -124,6 +129,7 @@ export default function MembersPage() {
       .from("members")
       .select("*, plans:plans!members_same_gym_plan_fkey(name)")
       .eq("gym_id", gymId)
+      .is("deleted_at", null)
       .order("expiry_date", { ascending: true });
 
     if (memberError) {
@@ -349,6 +355,64 @@ export default function MembersPage() {
       await loadMembers(gym.id);
     } catch (err) {
       setAdjustError(err.message || "Unable to adjust membership.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openDeleteMember(member) {
+    if (readOnly || saving) return;
+
+    setDeleteError("");
+    setDeletingMember(member);
+  }
+
+  function closeDeleteMember() {
+    if (saving) return;
+
+    setDeletingMember(null);
+    setDeleteError("");
+  }
+
+  async function deleteMember() {
+    if (saving || readOnly) return;
+
+    setDeleteError("");
+
+    if (!deletingMember?.id || !gym?.id) {
+      setDeleteError("Member information is unavailable.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const { error: deleteErr } = await supabase
+        .from("members")
+        .update({
+          deleted_at: new Date().toISOString(),
+        })
+        .eq("id", deletingMember.id)
+        .eq("gym_id", gym.id)
+        .is("deleted_at", null)
+        .select("id")
+        .single();
+
+      if (deleteErr) {
+        setDeleteError(deleteErr.message);
+        return;
+      }
+
+      setMembers((prev) =>
+        prev.filter((member) => member.id !== deletingMember.id),
+      );
+
+      setDeletingMember(null);
+      setDeleteError("");
+
+      await loadMembers(gym.id);
+    } catch (err) {
+      setDeleteError(err.message || "Unable to delete member.");
     } finally {
       setSaving(false);
     }
@@ -580,63 +644,58 @@ export default function MembersPage() {
     }
   }
 
-// Renew membership using atomic RPC
-async function renew(e) {
-  e.preventDefault();
+  // Renew membership using atomic RPC
+  async function renew(e) {
+    e.preventDefault();
 
-  if (saving || readOnly) return;
+    if (saving || readOnly) return;
 
-  setRenewError("");
+    setRenewError("");
 
-  if (!renewMember || !gym?.id) return;
+    if (!renewMember || !gym?.id) return;
 
-  // Validate selected plan
-  const plan = plans.find(
-    (p) => String(p.id) === String(rPlanId),
-  );
+    // Validate selected plan
+    const plan = plans.find((p) => String(p.id) === String(rPlanId));
 
-  if (!plan) {
-    setRenewError("Please select a valid plan.");
-    return;
-  }
+    if (!plan) {
+      setRenewError("Please select a valid plan.");
+      return;
+    }
 
-  // Validate membership fee
-  const membershipFee = Number(rAmount);
+    // Validate membership fee
+    const membershipFee = Number(rAmount);
 
-  if (
-    String(rAmount).trim() === "" ||
-    !Number.isFinite(membershipFee) ||
-    membershipFee < 0 ||
-    membershipFee > 99999999.99
-  ) {
-    setRenewError("Please enter a valid payment amount.");
-    return;
-  }
+    if (
+      String(rAmount).trim() === "" ||
+      !Number.isFinite(membershipFee) ||
+      membershipFee < 0 ||
+      membershipFee > 99999999.99
+    ) {
+      setRenewError("Please enter a valid payment amount.");
+      return;
+    }
 
-  // Validate payment date
-  if (
-    !rPaymentDate ||
-    rPaymentDate > today() ||
-    (renewMember.join_date &&
-      rPaymentDate < renewMember.join_date)
-  ) {
-    setRenewError("Please select a valid payment date.");
-    return;
-  }
+    // Validate payment date
+    if (
+      !rPaymentDate ||
+      rPaymentDate > today() ||
+      (renewMember.join_date && rPaymentDate < renewMember.join_date)
+    ) {
+      setRenewError("Please select a valid payment date.");
+      return;
+    }
 
-  // Validate payment mode
-  if (!["cash", "upi", "card", "other"].includes(rMode)) {
-    setRenewError("Please select a valid payment mode.");
-    return;
-  }
+    // Validate payment mode
+    if (!["cash", "upi", "card", "other"].includes(rMode)) {
+      setRenewError("Please select a valid payment mode.");
+      return;
+    }
 
-  setSaving(true);
+    setSaving(true);
 
-  try {
-    // Atomic membership renewal
-    const { data, error: rpcError } = await supabase.rpc(
-      "renew_membership",
-      {
+    try {
+      // Atomic membership renewal
+      const { data, error: rpcError } = await supabase.rpc("renew_membership", {
         p_gym_id: gym.id,
         p_member_id: renewMember.id,
         p_plan_id: plan.id,
@@ -645,38 +704,35 @@ async function renew(e) {
         p_payment_mode: rMode,
         p_waive_late_fee: rWaiveLateFee,
         p_expected_expiry: renewMember.expiry_date || null,
-      },
-    );
+      });
 
-    if (rpcError) {
-      setRenewError(rpcError.message);
-      return;
+      if (rpcError) {
+        setRenewError(rpcError.message);
+        return;
+      }
+
+      if (!data?.success) {
+        setRenewError("Unable to renew membership.");
+        return;
+      }
+
+      // Reset renewal form
+      setRenewMember(null);
+      setRPlanId("");
+      setRAmount("");
+      setRMode("cash");
+      setRPaymentDate("");
+      setRWaiveLateFee(false);
+      setRenewError("");
+
+      // Refresh members
+      await loadMembers(gym.id);
+    } catch (err) {
+      setRenewError(err.message || "Unable to renew membership.");
+    } finally {
+      setSaving(false);
     }
-
-    if (!data?.success) {
-      setRenewError("Unable to renew membership.");
-      return;
-    }
-
-    // Reset renewal form
-    setRenewMember(null);
-    setRPlanId("");
-    setRAmount("");
-    setRMode("cash");
-    setRPaymentDate("");
-    setRWaiveLateFee(false);
-    setRenewError("");
-
-    // Refresh members
-    await loadMembers(gym.id);
-  } catch (err) {
-    setRenewError(
-      err.message || "Unable to renew membership.",
-    );
-  } finally {
-    setSaving(false);
   }
-}
 
   // Download all members and all their payments as an Excel file
   async function handleExport() {
@@ -727,26 +783,24 @@ async function renew(e) {
         }
 
         // Create corresponding payment
-const { error: paymentError } = await supabase
-  .from("payments")
-  .insert({
-    gym_id: gym.id,
-    member_id: member.id,
-    plan_id: row.planId,
+        const { error: paymentError } = await supabase.from("payments").insert({
+          gym_id: gym.id,
+          member_id: member.id,
+          plan_id: row.planId,
 
-    amount: Number(row.amount),
-    membership_fee: Number(row.amount),
-    late_fee: 0,
-    late_fee_waived: 0,
+          amount: Number(row.amount),
+          membership_fee: Number(row.amount),
+          late_fee: 0,
+          late_fee_waived: 0,
 
-    due_date: null,
-    paid_on: row.joinDate,
+          due_date: null,
+          paid_on: row.joinDate,
 
-    period_start: row.joinDate,
-    period_end: expiryDate,
+          period_start: row.joinDate,
+          period_end: expiryDate,
 
-    mode: row.mode,
-  });
+          mode: row.mode,
+        });
 
         if (paymentError) {
           // Compensate by deleting the member if payment creation fails.
@@ -828,6 +882,7 @@ const { error: paymentError } = await supabase
           onRenew={readOnly ? undefined : openRenew}
           onViewHistory={setHistoryMember}
           onEdit={readOnly ? undefined : openEditMember}
+          onDelete={readOnly ? undefined : openDeleteMember}
           onAdjustMembership={readOnly ? undefined : openAdjustMembership}
           onExport={handleExport}
           exportEnabled={exportEnabled}
@@ -837,9 +892,9 @@ const { error: paymentError } = await supabase
             readOnly
               ? undefined
               : () => {
-                resetAddForm();
-                setShowAdd(true);
-              }
+                  resetAddForm();
+                  setShowAdd(true);
+                }
           }
         />
 
@@ -857,6 +912,16 @@ const { error: paymentError } = await supabase
             setHistoryMember(null);
             openRenew(m);
           }}
+        />
+      )}
+
+      {deletingMember && !readOnly && (
+        <DeleteMemberModal
+          member={deletingMember}
+          saving={saving}
+          error={deleteError}
+          onClose={closeDeleteMember}
+          onConfirm={deleteMember}
         />
       )}
 
@@ -909,7 +974,6 @@ const { error: paymentError } = await supabase
           // Joining date
           joinDate,
           setJoinDate,
-         
 
           // Edit member form
           editName,
