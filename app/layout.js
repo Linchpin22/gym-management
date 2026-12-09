@@ -1,6 +1,8 @@
 import { Poppins } from "next/font/google";
 import LayoutShell from "@/components/LayoutShell";
 import "./globals.css";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import PWAProvider from "@/components/PWAProvider";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -64,7 +66,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className={`${poppins.className} min-h-full`}>
-        <LayoutShell>{children}</LayoutShell>
+        <PWAProvider>
+          <ServiceWorkerRegister />
+          <LayoutShell>{children}</LayoutShell>
+        </PWAProvider>
       </body>
     </html>
   );
