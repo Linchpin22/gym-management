@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { GitCompareArrows, TrendingDown, TrendingUp } from "lucide-react";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -89,22 +91,60 @@ function PeriodInput({ label, value, onChange }) {
           <label className="text-xs text-gray-500 mb-1.5 block">
             Start date
           </label>
-          <input
-            type="date"
-            value={value.start}
-            max={value.end || undefined}
-            onChange={(e) => onChange({ ...value, start: e.target.value })}
+
+          <DatePicker
+            selected={value.start ? new Date(`${value.start}T00:00:00`) : null}
+            onChange={(date) => {
+              let start = "";
+
+              if (date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const day = String(date.getDate()).padStart(2, "0");
+
+                start = `${year}-${month}-${day}`;
+              }
+
+              onChange({ ...value, start });
+            }}
+            dateFormat="dd/MM/yyyy"
+            placeholderText="DD/MM/YYYY"
+            maxDate={value.end ? new Date(`${value.end}T00:00:00`) : undefined}
+            wrapperClassName="w-full"
+            showMonthDropdown
+            showYearDropdown
+            dropdownMode="select"
             className="w-full min-w-0 bg-white border border-gray-200 rounded-lg px-2 py-2.5 text-xs text-gray-700 outline-none focus:border-[#8BC34A]"
           />
         </div>
 
         <div>
           <label className="text-xs text-gray-500 mb-1.5 block">End date</label>
-          <input
-            type="date"
-            value={value.end}
-            min={value.start || undefined}
-            onChange={(e) => onChange({ ...value, end: e.target.value })}
+
+          <DatePicker
+            selected={value.end ? new Date(`${value.end}T00:00:00`) : null}
+            onChange={(date) => {
+              let end = "";
+
+              if (date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const day = String(date.getDate()).padStart(2, "0");
+
+                end = `${year}-${month}-${day}`;
+              }
+
+              onChange({ ...value, end });
+            }}
+            dateFormat="dd/MM/yyyy"
+            placeholderText="DD/MM/YYYY"
+            minDate={
+              value.start ? new Date(`${value.start}T00:00:00`) : undefined
+            }
+            wrapperClassName="w-full"
+            showMonthDropdown
+            showYearDropdown
+            dropdownMode="select"
             className="w-full min-w-0 bg-white border border-gray-200 rounded-lg px-2 py-2.5 text-xs text-gray-700 outline-none focus:border-[#8BC34A]"
           />
         </div>

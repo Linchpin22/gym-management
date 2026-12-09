@@ -15,6 +15,8 @@ import {
   getStatus,
 } from "@/utils/memberUtils";
 import ImportMembersModal from "./ImportMembersModal";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 const inputClass =
   "w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 outline-none focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15 transition placeholder:text-gray-400 bg-[#FAFBFA] focus:bg-white";
@@ -253,13 +255,31 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
 
             <div className="mt-4">
               <Field label="Joining date">
-                <input
-                  type="date"
-                  value={form.joinDate}
-                  onChange={(e) => form.setJoinDate(e.target.value)}
-                  max={today()}
+                <DatePicker
+                  selected={
+                    form.joinDate ? new Date(`${form.joinDate}T00:00:00`) : null
+                  }
+                  onChange={(date) => {
+                    if (!date) {
+                      form.setJoinDate("");
+                      return;
+                    }
+
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, "0");
+                    const day = String(date.getDate()).padStart(2, "0");
+
+                    form.setJoinDate(`${year}-${month}-${day}`);
+                  }}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="DD/MM/YYYY"
+                  maxDate={new Date(`${today()}T00:00:00`)}
                   className={`${dateInputClass} min-h-12`}
+                  wrapperClassName="w-full"
                   disabled={saving}
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
                   required
                 />
               </Field>
@@ -409,25 +429,54 @@ function RenewMemberModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Payment due date">
                 <input
-                  type="date"
-                  value={member.expiry_date || ""}
-                  className={`${dateInputClass} !bg-gray-100`}
+                  type="text"
+                  value={
+                    member.expiry_date
+                      ? member.expiry_date.split("-").reverse().join("/")
+                      : ""
+                  }
+                  className={`${dateInputClass} !bg-gray-100 cursor-default`}
+                  placeholder="DD/MM/YYYY"
                   readOnly
                 />
               </Field>
 
-              <Field label="Payment date">
-                <input
-                  type="date"
-                  value={form.rPaymentDate}
-                  onChange={(e) => form.setRPaymentDate(e.target.value)}
-                  min={member.join_date || undefined}
-                  max={today()}
-                  className={dateInputClass}
-                  disabled={saving}
-                  required
-                />
-              </Field>
+             <Field label="Payment date">
+  <DatePicker
+    selected={
+      form.rPaymentDate
+        ? new Date(`${form.rPaymentDate}T00:00:00`)
+        : null
+    }
+    onChange={(date) => {
+      if (!date) {
+        form.setRPaymentDate("");
+        return;
+      }
+
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+
+      form.setRPaymentDate(`${year}-${month}-${day}`);
+    }}
+    dateFormat="dd/MM/yyyy"
+    placeholderText="DD/MM/YYYY"
+    minDate={
+      member.join_date
+        ? new Date(`${member.join_date}T00:00:00`)
+        : undefined
+    }
+    maxDate={new Date(`${today()}T00:00:00`)}
+    className={dateInputClass}
+    wrapperClassName="w-full"
+    disabled={saving}
+    showMonthDropdown
+    showYearDropdown
+    dropdownMode="select"
+    required
+  />
+</Field>
             </div>
           </div>
 
@@ -760,13 +809,33 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
               </Field>
 
               <Field label="Joining date">
-                <input
-                  type="date"
-                  value={form.editJoinDate}
-                  onChange={(e) => form.setEditJoinDate(e.target.value)}
-                  max={today()}
+                <DatePicker
+                  selected={
+                    form.editJoinDate
+                      ? new Date(`${form.editJoinDate}T00:00:00`)
+                      : null
+                  }
+                  onChange={(date) => {
+                    if (!date) {
+                      form.setEditJoinDate("");
+                      return;
+                    }
+
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, "0");
+                    const day = String(date.getDate()).padStart(2, "0");
+
+                    form.setEditJoinDate(`${year}-${month}-${day}`);
+                  }}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="DD/MM/YYYY"
+                  maxDate={new Date(`${today()}T00:00:00`)}
                   className={dateInputClass}
+                  wrapperClassName="w-full"
                   disabled={saving}
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
                   required
                 />
               </Field>
@@ -877,17 +946,41 @@ function AdjustMembershipModal({
                 </select>
               </Field>
 
-              <Field label="Membership expiry date">
-                <input
-                  type="date"
-                  value={form.adjustExpiryDate}
-                  onChange={(e) => form.setAdjustExpiryDate(e.target.value)}
-                  min={member.join_date || undefined}
-                  className={dateInputClass}
-                  disabled={saving}
-                  required
-                />
-              </Field>
+            <Field label="Membership expiry date">
+  <DatePicker
+    selected={
+      form.adjustExpiryDate
+        ? new Date(`${form.adjustExpiryDate}T00:00:00`)
+        : null
+    }
+    onChange={(date) => {
+      if (!date) {
+        form.setAdjustExpiryDate("");
+        return;
+      }
+
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+
+      form.setAdjustExpiryDate(`${year}-${month}-${day}`);
+    }}
+    dateFormat="dd/MM/yyyy"
+    placeholderText="DD/MM/YYYY"
+    minDate={
+      member.join_date
+        ? new Date(`${member.join_date}T00:00:00`)
+        : undefined
+    }
+    className={dateInputClass}
+    wrapperClassName="w-full"
+    disabled={saving}
+    showMonthDropdown
+    showYearDropdown
+    dropdownMode="select"
+    required
+  />
+</Field>
             </div>
           </div>
 

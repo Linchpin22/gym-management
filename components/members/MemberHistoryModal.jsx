@@ -14,6 +14,8 @@ import { supabase } from "@/lib/supabase";
 import { getStatus, daysLeft, today } from "@/utils/memberUtils";
 import { downloadReceipt, shareReceipt } from "@/utils/receipt";
 import { FaWhatsapp } from "react-icons/fa";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 const SHOW_FIRST = 5;
 const amountPattern = "(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})";
@@ -82,7 +84,9 @@ export default function MemberHistoryModal({
 
       const { data, error: err } = await supabase
         .from("payments")
-        .select("id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at")
+        .select(
+          "id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at",
+        )
         .eq("member_id", member.id)
         .order("paid_on", { ascending: false })
         .order("created_at", { ascending: false })
@@ -207,7 +211,9 @@ export default function MemberHistoryModal({
         .eq("id", editingPayment.id)
         .eq("member_id", member.id)
         .eq("gym_id", member.gym_id)
-        .select("id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at")
+        .select(
+          "id, amount, mode, paid_on, plan_id, membership_fee, late_fee, late_fee_waived, due_date, period_start, period_end, created_at",
+        )
         .single();
 
       if (updateError) {
@@ -219,7 +225,13 @@ export default function MemberHistoryModal({
       setPayments((previous) =>
         previous
           .map((payment) => (payment.id === data.id ? data : payment))
-          .sort((a, b) => String(b.paid_on).localeCompare(String(a.paid_on)) || String(b.created_at || "").localeCompare(String(a.created_at || ""))),
+          .sort(
+            (a, b) =>
+              String(b.paid_on).localeCompare(String(a.paid_on)) ||
+              String(b.created_at || "").localeCompare(
+                String(a.created_at || ""),
+              ),
+          ),
       );
 
       setEditingPayment(null);
@@ -550,14 +562,39 @@ export default function MemberHistoryModal({
                     Payment date
                   </label>
 
-                  <input
-                    type="date"
-                    value={editPaidOn}
-                    onChange={(e) => setEditPaidOn(e.target.value)}
-                    min={member.join_date || undefined}
-                    max={today()}
+                  <DatePicker
+                    selected={
+                      editPaidOn ? new Date(`${editPaidOn}T00:00:00`) : null
+                    }
+                    onChange={(date) => {
+                      if (!date) {
+                        setEditPaidOn("");
+                        return;
+                      }
+
+                      const year = date.getFullYear();
+                      const month = String(date.getMonth() + 1).padStart(
+                        2,
+                        "0",
+                      );
+                      const day = String(date.getDate()).padStart(2, "0");
+
+                      setEditPaidOn(`${year}-${month}-${day}`);
+                    }}
+                    dateFormat="dd/MM/yyyy"
+                    placeholderText="DD/MM/YYYY"
+                    minDate={
+                      member.join_date
+                        ? new Date(`${member.join_date}T00:00:00`)
+                        : undefined
+                    }
+                    maxDate={new Date(`${today()}T00:00:00`)}
                     disabled={editSaving || Boolean(editingPayment.due_date)}
+                    showMonthDropdown
+                    showYearDropdown
+                    dropdownMode="select"
                     required
+                    wrapperClassName="w-full"
                     className="w-full min-w-0 max-w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15"
                   />
                 </div>
@@ -576,20 +613,37 @@ export default function MemberHistoryModal({
                   )}
                   <div className="flex justify-between gap-3 border-t border-[#E8EDE9] pt-2 font-bold">
                     <span>Total payment</span>
-                    <span>{inr(Number(editAmount || 0) + Number(editingPayment.late_fee || 0))}</span>
+                    <span>
+                      {inr(
+                        Number(editAmount || 0) +
+                          Number(editingPayment.late_fee || 0),
+                      )}
+                    </span>
                   </div>
                 </div>
                 {editingPayment.due_date && (
                   <p className="text-xs text-[#829087]">
-                    Renewal payment date is locked to preserve the historical late fee.
+                    Renewal payment date is locked to preserve the historical
+                    late fee.
                   </p>
                 )}
-                {editAmount !== "" && Number.isFinite(Number(editAmount)) &&
-                  Number(editAmount) >= 0 && Number(editAmount) !== Number(editingPayment.membership_fee ?? editingPayment.amount) && (
+                {editAmount !== "" &&
+                  Number.isFinite(Number(editAmount)) &&
+                  Number(editAmount) >= 0 &&
+                  Number(editAmount) !==
+                    Number(
+                      editingPayment.membership_fee ?? editingPayment.amount,
+                    ) && (
                     <div className="flex items-center justify-between rounded-xl border border-[#E4EED9] bg-[#F3F8ED] p-3">
-                      <p className="text-xs font-medium text-gray-600">Revenue adjustment</p>
+                      <p className="text-xs font-medium text-gray-600">
+                        Revenue adjustment
+                      </p>
                       <p className="text-sm font-bold text-[#17211A]">
-                        {inr(Number(editAmount) + Number(editingPayment.late_fee || 0) - Number(editingPayment.amount))}
+                        {inr(
+                          Number(editAmount) +
+                            Number(editingPayment.late_fee || 0) -
+                            Number(editingPayment.amount),
+                        )}
                       </p>
                     </div>
                   )}
@@ -643,21 +697,37 @@ export default function MemberHistoryModal({
             <>
               <ul className="space-y-3">
                 {visible.map((p) => (
-                  <li key={p.id} className="rounded-xl border border-[#E8EDE9] bg-white p-4">
+                  <li
+                    key={p.id}
+                    className="rounded-xl border border-[#E8EDE9] bg-white p-4"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#17211A]">{fmtDate(p.paid_on)}</p>
-                        <p className="mt-1 text-xs text-[#829087]">{planName(p.plan_id)} · {fmtMode(p.mode)}</p>
+                        <p className="text-sm font-semibold text-[#17211A]">
+                          {fmtDate(p.paid_on)}
+                        </p>
+                        <p className="mt-1 text-xs text-[#829087]">
+                          {planName(p.plan_id)} · {fmtMode(p.mode)}
+                        </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <div className="text-right">
-                          <p className="text-[10px] uppercase text-[#829087]">Total paid</p>
-                          <p className="text-base font-bold text-[#17211A]">{inr(p.amount)}</p>
+                          <p className="text-[10px] uppercase text-[#829087]">
+                            Total paid
+                          </p>
+                          <p className="text-base font-bold text-[#17211A]">
+                            {inr(p.amount)}
+                          </p>
                         </div>
                         {!readOnly && (
-                          <button type="button" onClick={() => openEditPayment(p)} disabled={editSaving}
-                            title="Edit payment" aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#DCE4DE] text-[#52772D] transition hover:bg-[#EEF4E8] disabled:opacity-50">
+                          <button
+                            type="button"
+                            onClick={() => openEditPayment(p)}
+                            disabled={editSaving}
+                            title="Edit payment"
+                            aria-label={`Edit payment from ${fmtDate(p.paid_on)}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#DCE4DE] text-[#52772D] transition hover:bg-[#EEF4E8] disabled:opacity-50"
+                          >
                             <Pencil size={14} />
                           </button>
                         )}
@@ -666,16 +736,24 @@ export default function MemberHistoryModal({
                     <div className="mt-3 space-y-2 rounded-lg bg-[#F8FAF8] p-3 text-xs">
                       <div className="flex justify-between gap-3">
                         <span className="text-[#526157]">Membership fee</span>
-                        <span className="font-semibold text-[#17211A]">{inr(p.membership_fee ?? p.amount)}</span>
+                        <span className="font-semibold text-[#17211A]">
+                          {inr(p.membership_fee ?? p.amount)}
+                        </span>
                       </div>
                       {Number(p.late_fee) > 0 && (
                         <div className="flex justify-between gap-3 text-orange-600">
-                          <span>Late fee</span><span className="font-semibold">+{inr(p.late_fee)}</span>
+                          <span>Late fee</span>
+                          <span className="font-semibold">
+                            +{inr(p.late_fee)}
+                          </span>
                         </div>
                       )}
                       {Number(p.late_fee_waived) > 0 && (
                         <div className="flex justify-between gap-3 text-green-700">
-                          <span>Late fee waived</span><span className="font-semibold">{inr(p.late_fee_waived)}</span>
+                          <span>Late fee waived</span>
+                          <span className="font-semibold">
+                            {inr(p.late_fee_waived)}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -684,13 +762,20 @@ export default function MemberHistoryModal({
                         {p.due_date && (
                           <div className="flex justify-between gap-3">
                             <span className="text-[#829087]">Due date</span>
-                            <span className="font-medium text-[#526157]">{fmtDate(p.due_date)}</span>
+                            <span className="font-medium text-[#526157]">
+                              {fmtDate(p.due_date)}
+                            </span>
                           </div>
                         )}
                         {p.period_start && p.period_end && (
                           <div className="flex flex-wrap justify-between gap-2">
-                            <span className="text-[#829087]">Membership period</span>
-                            <span className="font-medium text-[#526157]">{fmtDate(p.period_start)} – {fmtDate(p.period_end)}</span>
+                            <span className="text-[#829087]">
+                              Membership period
+                            </span>
+                            <span className="font-medium text-[#526157]">
+                              {fmtDate(p.period_start)} –{" "}
+                              {fmtDate(p.period_end)}
+                            </span>
                           </div>
                         )}
                       </div>

@@ -63,6 +63,7 @@ function MemberActions({
   onViewHistory,
   onEdit,
   onAdjustMembership,
+  onDelete,
 }) {
   return (
     <div className="flex items-center justify-end gap-2">
@@ -95,11 +96,7 @@ function MemberActions({
       )}
 
       <a
-        href={waLink(
-          member.phone,
-          member.name,
-          member.expiry_date,
-        )}
+        href={waLink(member.phone, member.name, member.expiry_date)}
         target="_blank"
         rel="noreferrer"
         title="WhatsApp reminder"
@@ -123,6 +120,7 @@ function MemberActions({
         onEdit={onEdit}
         onAdjustMembership={onAdjustMembership}
         onViewHistory={onViewHistory}
+        onDelete={onDelete}
       />
     </div>
   );
@@ -199,6 +197,7 @@ function DesktopTable({
   onViewHistory,
   onEdit,
   onAdjustMembership,
+  onDelete,
 }) {
   return (
     <div className="hidden overflow-x-auto md:block">
@@ -211,9 +210,7 @@ function DesktopTable({
             <th className="px-6 py-4 font-bold">Expiry date</th>
             <th className="px-6 py-4 font-bold">Last payment</th>
             <th className="px-6 py-4 font-bold">Status</th>
-            <th className="px-6 py-4 text-right font-bold">
-              Actions
-            </th>
+            <th className="px-6 py-4 text-right font-bold">Actions</th>
           </tr>
         </thead>
 
@@ -310,17 +307,15 @@ function DesktopTable({
                         title="View payment history"
                       >
                         ₹
-                        {Number(
-                          member.lastPayment.amount,
-                        ).toLocaleString("en-IN")}
+                        {Number(member.lastPayment.amount).toLocaleString(
+                          "en-IN",
+                        )}
                       </button>
 
                       <p className="mt-1 whitespace-nowrap text-xs text-gray-500">
                         {formatDate(member.lastPayment.paid_on)}
                         {" · "}
-                        {formatPaymentMode(
-                          member.lastPayment.mode,
-                        )}
+                        {formatPaymentMode(member.lastPayment.mode)}
                       </p>
                     </div>
                   ) : (
@@ -343,6 +338,7 @@ function DesktopTable({
                     onViewHistory={onViewHistory}
                     onEdit={onEdit}
                     onAdjustMembership={onAdjustMembership}
+                    onDelete={onDelete}
                   />
                 </td>
               </tr>
@@ -364,6 +360,7 @@ function MobileActions({
   onEdit,
   onAdjustMembership,
   onViewHistory,
+  onDelete,
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -382,11 +379,7 @@ function MobileActions({
       )}
 
       <a
-        href={waLink(
-          member.phone,
-          member.name,
-          member.expiry_date,
-        )}
+        href={waLink(member.phone, member.name, member.expiry_date)}
         target="_blank"
         rel="noreferrer"
         aria-label={`WhatsApp ${member.name}`}
@@ -412,6 +405,7 @@ function MobileActions({
         onEdit={onEdit}
         onAdjustMembership={onAdjustMembership}
         onViewHistory={onViewHistory}
+        onDelete={onDelete}
       />
     </div>
   );
@@ -427,6 +421,7 @@ function MobileMemberCards({
   onViewHistory,
   onEdit,
   onAdjustMembership,
+  onDelete,
 }) {
   return (
     <div className="divide-y divide-gray-100 md:hidden">
@@ -451,17 +446,13 @@ function MobileMemberCards({
                 </p>
 
                 <p className="mt-0.5 truncate text-sm text-gray-500">
-                  {member.phone || "—"} ·{" "}
-                  {member.plans?.name || "No plan"}
+                  {member.phone || "—"} · {member.plans?.name || "No plan"}
                 </p>
               </div>
 
               <StatusBadge expiry={member.expiry_date} />
 
-              <ChevronRight
-                size={18}
-                className="shrink-0 text-gray-400"
-              />
+              <ChevronRight size={18} className="shrink-0 text-gray-400" />
             </button>
 
             {/* Membership and Payment Details */}
@@ -470,9 +461,7 @@ function MobileMemberCards({
                 rounded-xl bg-[#F8FAF7] px-3 py-3"
             >
               <div>
-                <p className="text-[11px] font-medium text-gray-400">
-                  Expiry
-                </p>
+                <p className="text-[11px] font-medium text-gray-400">Expiry</p>
 
                 <p className="mt-0.5 text-sm font-semibold text-gray-800">
                   {formatDate(member.expiry_date)}
@@ -512,23 +501,19 @@ function MobileMemberCards({
                         hover:text-[#52772D]"
                     >
                       ₹
-                      {Number(
-                        member.lastPayment.amount,
-                      ).toLocaleString("en-IN")}
+                      {Number(member.lastPayment.amount).toLocaleString(
+                        "en-IN",
+                      )}
                     </button>
 
                     <p className="mt-0.5 text-xs text-gray-500">
                       {formatDate(member.lastPayment.paid_on)}
                       {" · "}
-                      {formatPaymentMode(
-                        member.lastPayment.mode,
-                      )}
+                      {formatPaymentMode(member.lastPayment.mode)}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-0.5 text-sm text-gray-400">
-                    No payment
-                  </p>
+                  <p className="mt-0.5 text-sm text-gray-400">No payment</p>
                 )}
               </div>
             </div>
@@ -539,6 +524,7 @@ function MobileMemberCards({
               onEdit={onEdit}
               onAdjustMembership={onAdjustMembership}
               onViewHistory={onViewHistory}
+              onDelete={onDelete}
             />
           </div>
         );
@@ -562,6 +548,7 @@ export default function MembersTable({
   onRenew,
   onViewHistory,
   onEdit,
+  onDelete,
   onAdjustMembership,
   onExport,
   exportEnabled = true,
@@ -587,10 +574,7 @@ export default function MembersTable({
     filteredMembers.length,
   );
 
-  const currentMembers = filteredMembers.slice(
-    startIndex,
-    endIndex,
-  );
+  const currentMembers = filteredMembers.slice(startIndex, endIndex);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -628,14 +612,11 @@ export default function MembersTable({
                 <Users size={18} />
               </div>
 
-              <h2 className="text-lg font-bold text-[#17211A]">
-                All Members
-              </h2>
+              <h2 className="text-lg font-bold text-[#17211A]">All Members</h2>
             </div>
 
             <p className="mt-2 text-sm text-gray-500">
-              Showing {filteredMembers.length} of{" "}
-              {members.length} members
+              Showing {filteredMembers.length} of {members.length} members
             </p>
           </div>
 
@@ -667,9 +648,7 @@ export default function MembersTable({
               <button
                 type="button"
                 onClick={onExport}
-                disabled={
-                  exporting || members.length === 0 || !exportEnabled
-                }
+                disabled={exporting || members.length === 0 || !exportEnabled}
                 title={
                   !exportPlanAllowed
                     ? "Excel export is available on Semiannual, Web-Yearly, and Yearly plans."
@@ -685,10 +664,7 @@ export default function MembersTable({
                   disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {exporting ? (
-                  <LoaderCircle
-                    size={17}
-                    className="animate-spin"
-                  />
+                  <LoaderCircle size={17} className="animate-spin" />
                 ) : (
                   <Download size={17} />
                 )}
@@ -719,9 +695,7 @@ export default function MembersTable({
             >
               {item}
 
-              <span className="ml-2 opacity-70">
-                {getCount(item)}
-              </span>
+              <span className="ml-2 opacity-70">{getCount(item)}</span>
             </button>
           ))}
         </div>
@@ -736,6 +710,7 @@ export default function MembersTable({
             onViewHistory={onViewHistory}
             onEdit={onEdit}
             onAdjustMembership={onAdjustMembership}
+              onDelete={onDelete}
           />
 
           <MobileMemberCards
@@ -744,6 +719,7 @@ export default function MembersTable({
             onViewHistory={onViewHistory}
             onEdit={onEdit}
             onAdjustMembership={onAdjustMembership}
+              onDelete={onDelete}
           />
 
           {/* Pagination */}
@@ -767,9 +743,7 @@ export default function MembersTable({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  setCurrentPage((prev) => Math.max(1, prev - 1))
-                }
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={validPage === 1}
                 className="rounded-lg border border-gray-200
                   px-3 py-2 text-sm font-medium text-gray-600
@@ -786,9 +760,7 @@ export default function MembersTable({
               <button
                 type="button"
                 onClick={() =>
-                  setCurrentPage((prev) =>
-                    Math.min(totalPages, prev + 1),
-                  )
+                  setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                 }
                 disabled={validPage >= totalPages}
                 className="rounded-lg border border-gray-200
@@ -802,11 +774,7 @@ export default function MembersTable({
           </div>
         </>
       ) : (
-        <EmptyState
-          search={search}
-          filter={filter}
-          onAddMember={onAddMember}
-        />
+        <EmptyState search={search} filter={filter} onAddMember={onAddMember} />
       )}
     </section>
   );
