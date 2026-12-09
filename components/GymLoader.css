@@ -1,0 +1,141 @@
+/* Objects flying into the mobile */
+
+.gym-loader-item {
+  opacity: 0;
+
+  transform:
+    translate(-50%, -50%)
+    translate(var(--item-x), var(--item-y));
+
+  animation: gymItemEnter 1.9s
+    cubic-bezier(0.4, 0, 0.2, 1) forwards;
+
+  animation-delay: var(--item-delay);
+}
+
+@keyframes gymItemEnter {
+  0% {
+    opacity: 0;
+
+    transform:
+      translate(-50%, -50%)
+      translate(var(--item-x), var(--item-y))
+      scale(0.5);
+  }
+
+  20%,
+  45% {
+    opacity: 1;
+
+    transform:
+      translate(-50%, -50%)
+      translate(var(--item-x), var(--item-y))
+      scale(1);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+
+    transform:
+      translate(-50%, -50%)
+      translate(0, 0)
+      scale(0.1);
+  }
+}
+
+
+/* Mobile phone animation */
+
+.gym-loader-phone {
+  animation: gymPhoneReveal 3s ease-in-out forwards;
+}
+
+@keyframes gymPhoneReveal {
+  0% {
+    opacity: 0;
+    scale: 0.85;
+  }
+
+  15%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  87% {
+    scale: 1.08;
+
+    box-shadow:
+      0 0 35px rgba(139, 195, 74, 0.3);
+  }
+
+  100% {
+    opacity: 1;
+    scale: 1;
+
+    box-shadow:
+      0 0 20px rgba(139, 195, 74, 0.15);
+  }
+}
+
+
+/* Dashboard lights up */
+
+.gym-loader-dashboard {
+  opacity: 0.15;
+
+  animation: gymDashboardReveal
+    0.5s ease-out 2.3s forwards;
+}
+
+@keyframes gymDashboardReveal {
+  from {
+    opacity: 0.15;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+
+/* Loading progress */
+
+.gym-loader-progress {
+  width: 100%;
+  transform-origin: left;
+
+  animation: gymLoadingProgress
+    3s linear forwards;
+}
+
+@keyframes gymLoadingProgress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .gym-loader-item {
+    animation: none;
+    opacity: 0;
+  }
+
+  .gym-loader-phone,
+  .gym-loader-dashboard,
+  .gym-loader-progress {
+    animation: none;
+    opacity: 1;
+  }
+}
