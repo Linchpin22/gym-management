@@ -1,6 +1,3 @@
-// components/PlanBadge.js
-// Small pill for the navbar, next to the profile icon.
-// Usage: <PlanBadge gym={gym} onClick={() => setProfileOpen(true)} />
 "use client";
 import { Sparkles } from "lucide-react";
 import { subscriptionState } from "@/lib/subscription";
@@ -21,13 +18,7 @@ export default function PlanBadge({ gym, onClick }) {
   const content = (
     <>
       <Sparkles size={14} className="text-[#8BC34A]" aria-hidden="true" />
-      {planName && <span className="hidden text-[#8BC34A] sm:inline">{planName}</span>}
-      {planName && (
-        <span className="hidden text-[#8BC34A] opacity-50 sm:inline" aria-hidden="true">
-          ·
-        </span>
-      )}
-      <span className="text-[#8BC34A]">{st.text}</span>
+      {planName && <span className="text-[#8BC34A] sm:inline">{planName}</span>}
     </>
   );
 

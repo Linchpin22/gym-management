@@ -29,6 +29,7 @@ import { useSubscriptionAccess } from "@/lib/subscriptionAccess";
 import PlanBadge from "@/components/PlanBadge";
 import PlanCard from "@/components/PlanCard";
 import Image from "next/image";
+import InstallAppButton from "./InstallAppButton";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -137,15 +138,6 @@ export default function AppSidebar({ onLogout }) {
         day: "2-digit",
         month: "long",
         year: "numeric",
-      })
-    : "";
-
-  const formattedTime = currentTime
-    ? currentTime.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true,
       })
     : "";
 
@@ -381,13 +373,6 @@ export default function AppSidebar({ onLogout }) {
       <p className="mb-3 text-sm font-medium text-white">
         {formattedDate || "Loading date..."}
       </p>
-
-      <div className="flex items-center gap-2">
-        <Clock size={15} className="text-[#8BC34A]" />
-        <span className="font-mono text-lg font-semibold tabular-nums text-[#8BC34A]">
-          {formattedTime || "--:--:--"}
-        </span>
-      </div>
     </div>
   );
 
@@ -899,11 +884,13 @@ export default function AppSidebar({ onLogout }) {
         </div>
 
         <div className="mt-4 shrink-0 border-t border-white/10 pt-5">
-          <DateTime />
+          {/* <DateTime /> */}
 
-          <div className="mb-3 border-t border-white/10" />
+      
 
           <ProfileButton />
+
+           <InstallAppButton/>
 
           <div className="my-3 border-t border-white/10" />
 
@@ -951,11 +938,10 @@ export default function AppSidebar({ onLogout }) {
         </div>
 
         <div className="mt-4 shrink-0 border-t border-white/10 pt-5">
-          <DateTime />
-
-          <div className="mb-3 border-t border-white/10" />
-
+        
           <ProfileButton />
+
+          <InstallAppButton/>
 
           <div className="my-3 border-t border-white/10" />
 
