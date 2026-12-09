@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Users,
@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Download,
   LoaderCircle,
+  ArrowDownUp,
 } from "lucide-react";
 
 import { FaWhatsapp } from "react-icons/fa";
@@ -26,6 +27,16 @@ import {
 } from "@/utils/memberUtils";
 
 const ITEMS_PER_PAGE = 20;
+
+const SORT_OPTIONS = [
+  { label: "Recently added", value: "recent" },
+  { label: "Name (A–Z)", value: "name_asc" },
+  { label: "Name (Z–A)", value: "name_desc" },
+  { label: "Earliest expiry", value: "expiry_asc" },
+  { label: "Latest expiry", value: "expiry_desc" },
+  { label: "Newest joining", value: "join_desc" },
+  { label: "Oldest joining", value: "join_asc" },
+];
 
 /* -------------------------------------------------------------------------- */
 /*                                Status Badge                                */
@@ -557,28 +568,70 @@ export default function MembersTable({
   onAddMember,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState("recent");
 
   const filters = ["All", "Active", "Expiring", "Expired"];
 
+  const sortedMembers = useMemo(() => {
+    const records = [...filteredMembers];
+
+    function compareDates(a, b, ascending = true) {
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+
+      const difference = new Date(a) - new Date(b);
+
+      return ascending ? difference : -difference;
+    }
+
+    return records.sort((a, b) => {
+      switch (sortBy) {
+        case "name_asc":
+          return (a.name || "").localeCompare(b.name || "");
+
+        case "name_desc":
+          return (b.name || "").localeCompare(a.name || "");
+
+        case "expiry_asc":
+          return compareDates(a.expiry_date, b.expiry_date);
+
+        case "expiry_desc":
+          return compareDates(a.expiry_date, b.expiry_date, false);
+
+        case "join_asc":
+          return compareDates(a.join_date, b.join_date);
+
+        case "join_desc":
+          return compareDates(a.join_date, b.join_date, false);
+
+        case "recent":
+        default:
+          return compareDates(
+            a.created_at || a.join_date,
+            b.created_at || b.join_date,
+            false,
+          );
+      }
+    });
+  }, [filteredMembers, sortBy]);
+
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredMembers.length / ITEMS_PER_PAGE),
+    Math.ceil(sortedMembers.length / ITEMS_PER_PAGE),
   );
 
   const validPage = Math.min(currentPage, totalPages);
 
   const startIndex = (validPage - 1) * ITEMS_PER_PAGE;
 
-  const endIndex = Math.min(
-    startIndex + ITEMS_PER_PAGE,
-    filteredMembers.length,
-  );
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, sortedMembers.length);
 
-  const currentMembers = filteredMembers.slice(startIndex, endIndex);
+  const currentMembers = sortedMembers.slice(startIndex, endIndex);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, filter]);
+  }, [search, filter, sortBy]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -642,6 +695,37 @@ export default function MembersTable({
                   focus:border-[#8BC34A] focus:bg-white
                   focus:ring-2 focus:ring-[#8BC34A]/15"
               />
+            </div>
+
+            <div className="relative w-full sm:w-auto">
+              <ArrowDownUp
+                size={16}
+                className="pointer-events-none absolute left-3.5
+      top-1/2 -translate-y-1/2 text-gray-500"
+              />
+
+              <select
+                aria-label="Sort members"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="h-[46px] w-full cursor-pointer
+      rounded-xl border border-[#DCE4DE]
+      bg-white pl-10 pr-8 text-sm font-medium
+      text-[#17211A] outline-none transition
+      hover:bg-[#F7F9F7]
+      focus:border-[#8BC34A]
+      focus:ring-2 focus:ring-[#8BC34A]/15
+      sm:w-[190px]"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {onExport && (
@@ -710,7 +794,7 @@ export default function MembersTable({
             onViewHistory={onViewHistory}
             onEdit={onEdit}
             onAdjustMembership={onAdjustMembership}
-              onDelete={onDelete}
+            onDelete={onDelete}
           />
 
           <MobileMemberCards
@@ -719,7 +803,7 @@ export default function MembersTable({
             onViewHistory={onViewHistory}
             onEdit={onEdit}
             onAdjustMembership={onAdjustMembership}
-              onDelete={onDelete}
+            onDelete={onDelete}
           />
 
           {/* Pagination */}
