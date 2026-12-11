@@ -56,7 +56,7 @@ export default function DeleteMemberModal({
         <div className="mt-4 rounded-xl border border-amber-100
           bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
           This member will be removed from your members list.
-          Previous payments will remain stored in the database.
+          Previous payments will remain stored.
         </div>
 
         {error && (

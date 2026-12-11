@@ -17,6 +17,7 @@ import {
   TrendingDown,
   Trophy,
 } from "lucide-react";
+import Footer from "@/components/shared/Footer";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -659,6 +660,7 @@ export default function AnalyticsPage() {
           membership fees are not included.
         </p>
       </div>
+       <Footer />
     </main>
   );
 }

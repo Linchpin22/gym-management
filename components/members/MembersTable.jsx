@@ -11,6 +11,8 @@ import {
   Download,
   LoaderCircle,
   ArrowDownUp,
+  Phone,
+  Dumbbell,
 } from "lucide-react";
 
 import { FaWhatsapp } from "react-icons/fa";
@@ -381,7 +383,7 @@ function MobileActions({
           onClick={() => onRenew(member)}
           className="flex h-12 flex-1 cursor-pointer items-center
             justify-center gap-2 rounded-xl bg-[#17211A]
-            text-sm font-semibold text-white
+            text-sm font-medium text-white
             active:bg-[#304B32]"
         >
           <RefreshCw size={16} />
@@ -446,24 +448,33 @@ function MobileMemberCards({
               type="button"
               onClick={() => onViewHistory?.(member)}
               aria-label={`Payment history of ${member.name}`}
-              className="flex w-full cursor-pointer
-                items-center gap-3 text-left"
+              className="flex w-full cursor-pointer items-center gap-3 text-left"
             >
-              <MemberAvatar name={member.name} mobile />
+              <div className="shrink-0">
+                <MemberAvatar name={member.name} mobile />
+              </div>
 
+              {/* Name and Phone */}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold text-gray-900">
                   {member.name}
                 </p>
 
-                <p className="mt-0.5 truncate text-sm text-gray-500">
-                  {member.phone || "—"} · {member.plans?.name || "No plan"}
-                </p>
+                <div className="mt-1 flex items-center gap-1.5 text-gray-500">
+                  <Phone size={12} className="shrink-0" />
+
+                  <p className="truncate text-sm">{member.phone || "—"}</p>
+                </div>
               </div>
 
-              <StatusBadge expiry={member.expiry_date} />
+              {/* Status and Plan */}
+              <div className="flex max-w-[40%] shrink-0 flex-col items-end gap-1.5">
+                <StatusBadge expiry={member.expiry_date} />
 
-              <ChevronRight size={18} className="shrink-0 text-gray-400" />
+                <p className="w-full truncate text-right text-xs font-medium text-gray-500">
+                  {member.plans?.name || "No plan"}
+                </p>
+              </div>
             </button>
 
             {/* Membership and Payment Details */}
