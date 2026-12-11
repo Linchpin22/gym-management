@@ -135,7 +135,7 @@ export default function SetupGymPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-[#17211A]">GymHisab</h1>
+            <h1 className="text-xl font-bold text-[#17211A]">GymHisaab</h1>
             <p className="text-xs tracking-wider text-[#829087]">
               GYM MANAGEMENT
             </p>
@@ -152,7 +152,7 @@ export default function SetupGymPage() {
           </h2>
 
           <p className="mt-3 text-sm leading-6 text-[#829087]">
-            Enter your gym name to create your GymHisab workspace.
+            Enter your gym name to create your GymHisaab workspace.
           </p>
         </div>
 

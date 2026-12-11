@@ -1,4 +1,3 @@
-
 const REGISTRATION_LABELS = {
   gst: "GSTIN",
   udyam: "MSME / Udyam",
@@ -25,10 +24,7 @@ const COLORS = {
 function fmtDate(str) {
   if (!str) return "-";
 
-  const [y, m, d] = String(str)
-    .slice(0, 10)
-    .split("-")
-    .map(Number);
+  const [y, m, d] = String(str).slice(0, 10).split("-").map(Number);
 
   const date = new Date(y, m - 1, d);
 
@@ -72,10 +68,7 @@ function fmtMode(mode) {
     online: "Online",
   };
 
-  return (
-    modes[value] ||
-    value.charAt(0).toUpperCase() + value.slice(1)
-  );
+  return modes[value] || value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function safeFileName(text) {
@@ -92,13 +85,10 @@ function fmtAmount(amount) {
 
   return (
     "Rs. " +
-    (Number.isFinite(value) ? value : 0).toLocaleString(
-      "en-IN",
-      {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }
-    )
+    (Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
   );
 }
 
@@ -135,9 +125,8 @@ export async function generateReceipt({
   const money = fmtAmount(amount);
 
   const registrationLabel =
-    REGISTRATION_LABELS[
-      String(registrationType || "").toLowerCase()
-    ] || "Registration No.";
+    REGISTRATION_LABELS[String(registrationType || "").toLowerCase()] ||
+    "Registration No.";
 
   const registrationText = registrationNumber
     ? `${registrationLabel}: ${registrationNumber}`
@@ -163,19 +152,10 @@ export async function generateReceipt({
     }
 
     function getLines(value, width = inner) {
-      return doc.splitTextToSize(
-        String(value ?? "-"),
-        width
-      );
+      return doc.splitTextToSize(String(value ?? "-"), width);
     }
 
-    function drawLines(
-      lines,
-      x,
-      startY,
-      lineHeight,
-      align = "left"
-    ) {
+    function drawLines(lines, x, startY, lineHeight, align = "left") {
       let currentY = startY;
 
       lines.forEach((line) => {
@@ -230,38 +210,20 @@ export async function generateReceipt({
     // Gym name
     setText(17, COLORS.white, "bold");
 
-    y = drawLines(
-      gymLines,
-      W / 2,
-      y,
-      7,
-      "center"
-    );
+    y = drawLines(gymLines, W / 2, y, 7, "center");
 
     // Gym mobile
     if (gymMobileLines.length) {
       setText(8.5, COLORS.border);
 
-      y = drawLines(
-        gymMobileLines,
-        W / 2,
-        y,
-        4.5,
-        "center"
-      );
+      y = drawLines(gymMobileLines, W / 2, y, 4.5, "center");
     }
 
     // Government registration
     if (registrationLines.length) {
       setText(8, COLORS.border);
 
-      y = drawLines(
-        registrationLines,
-        W / 2,
-        y,
-        4,
-        "center"
-      );
+      y = drawLines(registrationLines, W / 2, y, 4, "center");
     }
 
     // ==========================================
@@ -280,14 +242,9 @@ export async function generateReceipt({
 
     setText(8, COLORS.muted);
 
-    doc.text(
-      "Membership payment acknowledgement",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("Membership payment acknowledgement", W / 2, y, {
+      align: "center",
+    });
 
     y += 5;
 
@@ -301,67 +258,37 @@ export async function generateReceipt({
 
     setText(13, COLORS.primary, "bold");
 
-    const memberLines = getLines(
-      memberName || "-",
-      inner - 8
-    );
+    const memberLines = getLines(memberName || "-", inner - 8);
 
     setText(9, COLORS.muted);
 
     const memberMobileLines = memberMobile
-      ? getLines(
-          fmtMobile(memberMobile),
-          inner - 8
-        )
+      ? getLines(fmtMobile(memberMobile), inner - 8)
       : [];
 
     const memberHeight =
-      12 +
-      memberLines.length * 5.5 +
-      memberMobileLines.length * 4.5;
+      12 + memberLines.length * 5.5 + memberMobileLines.length * 4.5;
 
     doc.setFillColor(...COLORS.light);
 
-    doc.roundedRect(
-      M,
-      y,
-      inner,
-      memberHeight,
-      3,
-      3,
-      "F"
-    );
+    doc.roundedRect(M, y, inner, memberHeight, 3, 3, "F");
 
     let memberY = y + 6;
 
     setText(7.5, COLORS.muted, "bold");
 
-    doc.text(
-      "RECEIVED FROM",
-      M + 4,
-      memberY
-    );
+    doc.text("RECEIVED FROM", M + 4, memberY);
 
     memberY += 6;
 
     setText(13, COLORS.primary, "bold");
 
-    memberY = drawLines(
-      memberLines,
-      M + 4,
-      memberY,
-      5.5
-    );
+    memberY = drawLines(memberLines, M + 4, memberY, 5.5);
 
     if (memberMobileLines.length) {
       setText(9, COLORS.muted);
 
-      drawLines(
-        memberMobileLines,
-        M + 4,
-        memberY,
-        4.5
-      );
+      drawLines(memberMobileLines, M + 4, memberY, 4.5);
     }
 
     y += memberHeight + 8;
@@ -389,40 +316,17 @@ export async function generateReceipt({
 
       setText(9, COLORS.muted);
 
-      const labelLines = getLines(
-        label,
-        labelWidth
-      );
+      const labelLines = getLines(label, labelWidth);
 
-      drawLines(
-        labelLines,
-        M,
-        y,
-        lineHeight
-      );
+      drawLines(labelLines, M, y, lineHeight);
 
       setText(10, COLORS.primary, "bold");
 
-      const valueLines = getLines(
-        value || "-",
-        valueWidth
-      );
+      const valueLines = getLines(value || "-", valueWidth);
 
-      drawLines(
-        valueLines,
-        W - M,
-        y,
-        lineHeight,
-        "right"
-      );
+      drawLines(valueLines, W - M, y, lineHeight, "right");
 
-      y +=
-        Math.max(
-          labelLines.length,
-          valueLines.length
-        ) *
-          lineHeight +
-        4;
+      y += Math.max(labelLines.length, valueLines.length) * lineHeight + 4;
     }
 
     // Membership plan
@@ -436,24 +340,13 @@ export async function generateReceipt({
 
     const planLines = getLines(planName || "-");
 
-    y = drawLines(
-      planLines,
-      M,
-      y,
-      5
-    );
+    y = drawLines(planLines, M, y, 5);
 
     y += 3;
 
-    detailRow(
-      "Payment Method",
-      fmtMode(paymentMode)
-    );
+    detailRow("Payment Method", fmtMode(paymentMode));
 
-    detailRow(
-      "Payment Date",
-      fmtDate(paidOn)
-    );
+    detailRow("Payment Date", fmtDate(paidOn));
 
     if (dueDate) detailRow("Due Date", fmtDate(dueDate));
     if (periodStart) detailRow("Period Start", fmtDate(periodStart));
@@ -466,26 +359,15 @@ export async function generateReceipt({
     if (paymentId) {
       setText(7.5, COLORS.muted, "bold");
 
-      doc.text(
-        "PAYMENT REFERENCE",
-        M,
-        y
-      );
+      doc.text("PAYMENT REFERENCE", M, y);
 
       y += 5;
 
       setText(8, COLORS.primary);
 
-      const referenceLines = getLines(
-        String(paymentId)
-      );
+      const referenceLines = getLines(String(paymentId));
 
-      y = drawLines(
-        referenceLines,
-        M,
-        y,
-        4
-      );
+      y = drawLines(referenceLines, M, y, 4);
 
       y += 3;
     }
@@ -500,9 +382,14 @@ export async function generateReceipt({
     divider(y);
     y += 6;
 
-    detailRow("Membership Fee", fmtAmount(membershipFee ?? (Number(amount ?? 0) - Number(lateFee || 0))));
-    if (Number(lateFee) > 0) detailRow("Late Fee Collected", fmtAmount(lateFee));
-    if (Number(lateFeeWaived) > 0) detailRow("Late Fee Waived", fmtAmount(lateFeeWaived));
+    detailRow(
+      "Membership Fee",
+      fmtAmount(membershipFee ?? Number(amount ?? 0) - Number(lateFee || 0)),
+    );
+    if (Number(lateFee) > 0)
+      detailRow("Late Fee Collected", fmtAmount(lateFee));
+    if (Number(lateFeeWaived) > 0)
+      detailRow("Late Fee Waived", fmtAmount(lateFeeWaived));
 
     const amountBoxHeight = 27;
 
@@ -510,41 +397,20 @@ export async function generateReceipt({
     doc.setDrawColor(...COLORS.green);
     doc.setLineWidth(0.3);
 
-    doc.roundedRect(
-      M,
-      y,
-      inner,
-      amountBoxHeight,
-      3,
-      3,
-      "FD"
-    );
+    doc.roundedRect(M, y, inner, amountBoxHeight, 3, 3, "FD");
 
     setText(8, COLORS.darkGreen, "bold");
 
-    doc.text(
-      "TOTAL AMOUNT PAID",
-      M + 5,
-      y + 7
-    );
+    doc.text("TOTAL AMOUNT PAID", M + 5, y + 7);
 
     setText(23, COLORS.primary, "bold");
 
     // Prevent amount overflow.
-    while (
-      doc.getTextWidth(money) > inner - 10 &&
-      doc.getFontSize() > 6
-    ) {
-      doc.setFontSize(
-        doc.getFontSize() - 1
-      );
+    while (doc.getTextWidth(money) > inner - 10 && doc.getFontSize() > 6) {
+      doc.setFontSize(doc.getFontSize() - 1);
     }
 
-    doc.text(
-      money,
-      M + 5,
-      y + 18
-    );
+    doc.text(money, M + 5, y + 18);
 
     // Move below amount box.
     y += amountBoxHeight + 9;
@@ -555,27 +421,17 @@ export async function generateReceipt({
 
     setText(11, COLORS.primary, "bold");
 
-    doc.text(
-      "Thank you for your payment!",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("Thank you for your payment!", W / 2, y, {
+      align: "center",
+    });
 
     y += 5;
 
     setText(8, COLORS.muted);
 
-    doc.text(
-      "Stay consistent. Stay strong.",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("Stay consistent. Stay strong.", W / 2, y, {
+      align: "center",
+    });
 
     // Proper gap before footer.
     y += 9;
@@ -592,55 +448,34 @@ export async function generateReceipt({
     setText(7, COLORS.muted);
 
     const disclaimerLines = getLines(
-      "This is a computer-generated payment receipt."
+      "This is a computer-generated payment receipt.",
     );
 
-    y = drawLines(
-      disclaimerLines,
-      W / 2,
-      y,
-      3.5,
-      "center"
-    );
+    y = drawLines(disclaimerLines, W / 2, y, 3.5, "center");
 
     y += 3;
 
     setText(7.5, COLORS.muted);
 
-    doc.text(
-      "Powered by",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("Powered by", W / 2, y, {
+      align: "center",
+    });
 
     y += 6;
 
     setText(13, COLORS.primary, "bold");
 
-    doc.text(
-      "GymHisab",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("GymHisaab", W / 2, y, {
+      align: "center",
+    });
 
     y += 5;
 
     setText(7, COLORS.darkGreen);
 
-    doc.text(
-      "Gym Management Software",
-      W / 2,
-      y,
-      {
-        align: "center",
-      }
-    );
+    doc.text("Gym Management Software", W / 2, y, {
+      align: "center",
+    });
 
     y += 6;
 
@@ -683,8 +518,8 @@ export async function generateReceipt({
   doc.setProperties({
     title: "Gym Membership Payment Receipt",
     subject: "Membership Payment Receipt",
-    author: gymName || "GymHisab",
-    creator: "GymHisab",
+    author: gymName || "GymHisaab",
+    creator: "GymHisaab",
   });
 
   renderReceipt(doc);
@@ -694,11 +529,9 @@ export async function generateReceipt({
   // ==========================================
 
   const stamp =
-    String(paidOn || "").slice(0, 10) ||
-    new Date().toISOString().slice(0, 10);
+    String(paidOn || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
 
-  const fileName =
-    `Receipt-${safeFileName(memberName)}-${stamp}.pdf`;
+  const fileName = `Receipt-${safeFileName(memberName)}-${stamp}.pdf`;
 
   return {
     doc,
@@ -711,8 +544,7 @@ export async function generateReceipt({
 // ==========================================
 
 export async function downloadReceipt(data) {
-  const { doc, fileName } =
-    await generateReceipt(data);
+  const { doc, fileName } = await generateReceipt(data);
 
   doc.save(fileName);
 }
@@ -722,24 +554,17 @@ export async function downloadReceipt(data) {
 // ==========================================
 
 export async function shareReceipt(data) {
-  const { doc, fileName } =
-    await generateReceipt(data);
+  const { doc, fileName } = await generateReceipt(data);
 
-  const file = new File(
-    [doc.output("blob")],
-    fileName,
-    {
-      type: "application/pdf",
-    }
-  );
+  const file = new File([doc.output("blob")], fileName, {
+    type: "application/pdf",
+  });
 
   if (
     typeof navigator.share !== "function" ||
     !navigator.canShare?.({ files: [file] })
   ) {
-    throw new Error(
-      "PDF sharing is not supported on this browser or device."
-    );
+    throw new Error("PDF sharing is not supported on this browser or device.");
   }
 
   await navigator.share({
@@ -755,9 +580,7 @@ export async function printReceipt(data) {
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    throw new Error(
-      "Please allow popups to print the receipt."
-    );
+    throw new Error("Please allow popups to print the receipt.");
   }
 
   try {
