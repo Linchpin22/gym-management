@@ -319,13 +319,13 @@ export default function AppSidebar({ onLogout }) {
   const Logo = () => (
     <Link
       href="/dashboard"
-      aria-label="GymHisab Dashboard"
+      aria-label="GymHisaab Dashboard"
       className="flex cursor-pointer items-center gap-3"
     >
       <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl">
         <Image
           src="/icon.png"
-          alt="GymHisab Logo"
+          alt="GymHisaab Logo"
           fill
           sizes="40px"
           priority
@@ -334,7 +334,7 @@ export default function AppSidebar({ onLogout }) {
       </div>
 
       <div>
-        <h1 className="text-lg font-bold tracking-wide">GymHisab</h1>
+        <h1 className="text-lg font-bold tracking-wide">GymHisaab</h1>
         <p className="text-[11px] text-gray-400">GYM MANAGEMENT</p>
       </div>
     </Link>
@@ -437,7 +437,7 @@ export default function AppSidebar({ onLogout }) {
               </h2>
 
               <p className="mt-1 text-xs text-[#829087]">
-                View and manage your GymHisab plan
+                View and manage your GymHisaab plan
               </p>
             </div>
           </div>
@@ -467,7 +467,7 @@ export default function AppSidebar({ onLogout }) {
         {/* Fixed Footer */}
         <div className="shrink-0 border-t border-[#E8EDE9] bg-[#F8FAF8] px-4 py-3 sm:px-6 sm:py-4">
           <p className="text-center text-xs text-[#829087]">
-            GymHisab · Subscription Management
+            GymHisaab · Subscription Management
           </p>
         </div>
       </div>
@@ -862,7 +862,7 @@ export default function AppSidebar({ onLogout }) {
               </div>
             ) : (
               <p className="text-center text-xs text-[#829087]">
-                GymHisab · Gym Management
+                GymHisaab · Gym Management
               </p>
             )}
           </div>
@@ -886,11 +886,9 @@ export default function AppSidebar({ onLogout }) {
         <div className="mt-4 shrink-0 border-t border-white/10 pt-5">
           {/* <DateTime /> */}
 
-      
-
           <ProfileButton />
 
-           <InstallAppButton/>
+          <InstallAppButton />
 
           <div className="my-3 border-t border-white/10" />
 
@@ -938,10 +936,9 @@ export default function AppSidebar({ onLogout }) {
         </div>
 
         <div className="mt-4 shrink-0 border-t border-white/10 pt-5">
-        
           <ProfileButton />
 
-          <InstallAppButton/>
+          <InstallAppButton />
 
           <div className="my-3 border-t border-white/10" />
 

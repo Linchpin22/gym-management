@@ -147,7 +147,7 @@ export default function LoginPage() {
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl">
             <Image
               src="/icon.png"
-              alt="GymHisab Logo"
+              alt="GymHisaab Logo"
               fill
               sizes="40px"
               priority
@@ -156,7 +156,7 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold tracking-wider">GymHisab</h1>
+            <h1 className="text-xl font-bold tracking-wider">GymHisaab</h1>
             <p className="text-[10px] tracking-[2px] text-gray-400">
               GYM MANAGEMENT
             </p>
@@ -201,7 +201,7 @@ export default function LoginPage() {
         </div>
 
         <p className="relative z-10 text-xs text-gray-500">
-          © 2026 GymHisab. All rights reserved.
+          © 2026 GymHisaab. All rights reserved.
         </p>
       </section>
 
@@ -216,7 +216,7 @@ export default function LoginPage() {
 
             <div>
               <h1 className="text-xl font-bold tracking-wide text-[#17211A]">
-                GymHisab
+                GymHisaab
               </h1>
               <p className="text-[10px] tracking-[2px] text-[#829087]">
                 GYM MANAGEMENT
@@ -403,7 +403,7 @@ export default function LoginPage() {
 
           <div className="mt-8 border-t border-[#E8EDE9] pt-6 text-center">
             <p className="text-xs text-[#829087]">
-              Secure gym owner access powered by GymHisab
+              Secure gym owner access powered by GymHisaab
             </p>
           </div>
         </div>

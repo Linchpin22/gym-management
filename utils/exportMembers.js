@@ -11,7 +11,8 @@ async function fetchAllPayments(gymId) {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("payments")
-      .select(`
+      .select(
+        `
         id,
         member_id,
         plan_id,
@@ -24,7 +25,8 @@ async function fetchAllPayments(gymId) {
         due_date,
         period_start,
         period_end
-      `)
+      `,
+      )
       .eq("gym_id", gymId)
       .order("paid_on", { ascending: false })
       .order("id", { ascending: false })
@@ -47,10 +49,7 @@ async function fetchAllPayments(gymId) {
 function toExcelDate(str) {
   if (!str) return null;
 
-  const [y, m, d] = String(str)
-    .slice(0, 10)
-    .split("-")
-    .map(Number);
+  const [y, m, d] = String(str).slice(0, 10).split("-").map(Number);
 
   if (!y || !m || !d) return null;
 
@@ -73,10 +72,7 @@ function modeLabel(mode) {
     other: "Other",
   };
 
-  return (
-    modes[value] ||
-    value.charAt(0).toUpperCase() + value.slice(1)
-  );
+  return modes[value] || value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function safeFileName(text) {
@@ -159,11 +155,7 @@ function styleHeader(sheet) {
 // EXPORT MEMBERS AND PAYMENTS
 // ==========================================
 
-export async function exportMembersToExcel({
-  gym,
-  members,
-  plans = [],
-}) {
+export async function exportMembersToExcel({ gym, members, plans = [] }) {
   const ExcelJS = (await import("exceljs")).default;
 
   const payments = await fetchAllPayments(gym.id);
@@ -171,9 +163,7 @@ export async function exportMembersToExcel({
   const planName = (id) =>
     plans.find((p) => String(p.id) === String(id))?.name || "";
 
-  const memberById = new Map(
-    members.map((m) => [m.id, m]),
-  );
+  const memberById = new Map(members.map((m) => [m.id, m]));
 
   // ==========================================
   // CALCULATE MEMBER PAYMENT TOTALS
@@ -190,15 +180,11 @@ export async function exportMembersToExcel({
       totalPaid: 0,
     };
 
-    current.membershipFee += toAmount(
-      p.membership_fee ?? p.amount,
-    );
+    current.membershipFee += toAmount(p.membership_fee ?? p.amount);
 
     current.lateFee += toAmount(p.late_fee);
 
-    current.lateFeeWaived += toAmount(
-      p.late_fee_waived,
-    );
+    current.lateFeeWaived += toAmount(p.late_fee_waived);
 
     current.totalPaid += toAmount(p.amount);
 
@@ -216,7 +202,7 @@ export async function exportMembersToExcel({
 
   const wb = new ExcelJS.Workbook();
 
-  wb.creator = "GymHisab";
+  wb.creator = "GymHisaab";
   wb.created = new Date();
 
   // ==========================================
@@ -266,30 +252,17 @@ export async function exportMembersToExcel({
       width: 20,
     },
 
-    moneyColumn(
-      "Total membership fee (₹)",
-      "membershipFee",
-      24,
-    ),
+    moneyColumn("Total membership fee (₹)", "membershipFee", 24),
 
-    moneyColumn(
-      "Total late fee collected (₹)",
-      "lateFee",
-      24,
-    ),
+    moneyColumn("Total late fee collected (₹)", "lateFee", 24),
 
-    moneyColumn(
-      "Total late fee waived (₹)",
-      "lateFeeWaived",
-      24,
-    ),
+    moneyColumn("Total late fee waived (₹)", "lateFeeWaived", 24),
 
     moneyColumn("Total paid (₹)", "total", 20),
   ];
 
   for (const m of members) {
-    const last =
-      latestPayments.get(m.id) || m.lastPayment;
+    const last = latestPayments.get(m.id) || m.lastPayment;
 
     const summary = totals.get(m.id) || {
       membershipFee: 0,
@@ -315,21 +288,15 @@ export async function exportMembersToExcel({
 
       lastAmt: last ? toAmount(last.amount) : null,
 
-      lastDate: last
-        ? toExcelDate(last.paid_on)
-        : null,
+      lastDate: last ? toExcelDate(last.paid_on) : null,
 
       lastMode: last ? modeLabel(last.mode) : "",
 
-      membershipFee: roundAmount(
-        summary.membershipFee,
-      ),
+      membershipFee: roundAmount(summary.membershipFee),
 
       lateFee: roundAmount(summary.lateFee),
 
-      lateFeeWaived: roundAmount(
-        summary.lateFeeWaived,
-      ),
+      lateFeeWaived: roundAmount(summary.lateFeeWaived),
 
       total: roundAmount(summary.totalPaid),
     });
@@ -366,41 +333,17 @@ export async function exportMembersToExcel({
 
     dateColumn("Due date", "dueDate"),
 
-    dateColumn(
-      "Membership period start",
-      "periodStart",
-      24,
-    ),
+    dateColumn("Membership period start", "periodStart", 24),
 
-    dateColumn(
-      "Membership period end",
-      "periodEnd",
-      24,
-    ),
+    dateColumn("Membership period end", "periodEnd", 24),
 
-    moneyColumn(
-      "Membership fee (₹)",
-      "membershipFee",
-      22,
-    ),
+    moneyColumn("Membership fee (₹)", "membershipFee", 22),
 
-    moneyColumn(
-      "Late fee collected (₹)",
-      "lateFee",
-      22,
-    ),
+    moneyColumn("Late fee collected (₹)", "lateFee", 22),
 
-    moneyColumn(
-      "Late fee waived (₹)",
-      "lateFeeWaived",
-      22,
-    ),
+    moneyColumn("Late fee waived (₹)", "lateFeeWaived", 22),
 
-    moneyColumn(
-      "Total amount paid (₹)",
-      "amount",
-      22,
-    ),
+    moneyColumn("Total amount paid (₹)", "amount", 22),
 
     {
       header: "Payment mode",
@@ -432,9 +375,7 @@ export async function exportMembersToExcel({
 
       periodEnd: toExcelDate(p.period_end),
 
-      membershipFee: toAmount(
-        p.membership_fee ?? p.amount,
-      ),
+      membershipFee: toAmount(p.membership_fee ?? p.amount),
 
       lateFee: toAmount(p.late_fee),
 
@@ -477,8 +418,7 @@ export async function exportMembersToExcel({
 
   a.href = url;
 
-  a.download =
-    `${safeFileName(gym.name)}-members-${stamp}.xlsx`;
+  a.download = `${safeFileName(gym.name)}-members-${stamp}.xlsx`;
 
   document.body.appendChild(a);
 

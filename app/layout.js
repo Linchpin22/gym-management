@@ -16,16 +16,16 @@ export const metadata = {
   metadataBase: new URL("https://your-domain.com"),
 
   title: {
-    default: "GymHisab - Gym Management Software",
-    template: "%s | GymHisab",
+    default: "GymHisaab - Gym Management Software",
+    template: "%s | GymHisaab",
   },
 
   description:
-    "Manage your gym smarter with GymHisab. Track members, memberships, payments, renewals and daily gym operations from one simple dashboard.",
+    "Manage your gym smarter with GymHisaab. Track members, memberships, payments, renewals and daily gym operations from one simple dashboard.",
 
-  applicationName: "GymHisab",
+  applicationName: "GymHisaab",
   keywords: [
-    "GymHisab",
+    "GymHisaab",
     "gym management software",
     "gym management system",
     "gym membership management",
@@ -35,22 +35,22 @@ export const metadata = {
     "gym subscription management",
   ],
 
-  authors: [{ name: "GymHisab" }],
-  creator: "GymHisab",
+  authors: [{ name: "GymHisaab" }],
+  creator: "GymHisaab",
 
   openGraph: {
     type: "website",
-    title: "GymHisab - Gym Management Software",
+    title: "GymHisaab - Gym Management Software",
     description:
-      "Simplify gym operations with GymHisab. Manage members, memberships, payments and renewals in one place.",
-    siteName: "GymHisab",
+      "Simplify gym operations with GymHisaab. Manage members, memberships, payments and renewals in one place.",
+    siteName: "GymHisaab",
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "GymHisab - Gym Management Software",
+    title: "GymHisaab - Gym Management Software",
     description:
-      "Manage your gym members, memberships and payments with GymHisab.",
+      "Manage your gym members, memberships and payments with GymHisaab.",
   },
 
   robots: {
