@@ -117,7 +117,7 @@ export default function SetupGymPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F7F6]">
+      <main className="relative z-[2147483647] flex min-h-screen items-center justify-center bg-[#F5F7F6]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#DCE4DE] border-t-[#8BC34A]" />
           <p className="text-sm text-[#829087]">Checking your account...</p>
@@ -127,7 +127,7 @@ export default function SetupGymPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F5F7F6] px-5 py-10">
+    <main className="relative z-[2147483647] flex min-h-screen items-center justify-center bg-[#F5F7F6] px-5 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[#E8EDE9] bg-white p-7 shadow-sm sm:p-9">
         <div className="mb-8 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#8BC34A] text-[#17211A]">
