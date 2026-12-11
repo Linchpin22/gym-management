@@ -285,6 +285,40 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
               </Field>
             </div>
 
+            <div className="mt-4">
+              <Field label="Payment date">
+                <DatePicker
+                  selected={
+                    form.paymentDate
+                      ? new Date(`${form.paymentDate}T00:00:00`)
+                      : null
+                  }
+                  onChange={(date) => {
+                    if (!date) {
+                      form.setPaymentDate("");
+                      return;
+                    }
+
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, "0");
+                    const day = String(date.getDate()).padStart(2, "0");
+
+                    form.setPaymentDate(`${year}-${month}-${day}`);
+                  }}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="DD/MM/YYYY"
+                  maxDate={new Date(`${today()}T00:00:00`)}
+                  className={`${dateInputClass} min-h-12`}
+                  wrapperClassName="w-full"
+                  disabled={saving}
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  required
+                />
+              </Field>
+            </div>
+
             {selectedPlan && form.joinDate && (
               <PlanExpiry
                 baseDate={form.joinDate}
@@ -441,42 +475,42 @@ function RenewMemberModal({
                 />
               </Field>
 
-             <Field label="Payment date">
-  <DatePicker
-    selected={
-      form.rPaymentDate
-        ? new Date(`${form.rPaymentDate}T00:00:00`)
-        : null
-    }
-    onChange={(date) => {
-      if (!date) {
-        form.setRPaymentDate("");
-        return;
-      }
+              <Field label="Payment date">
+                <DatePicker
+                  selected={
+                    form.rPaymentDate
+                      ? new Date(`${form.rPaymentDate}T00:00:00`)
+                      : null
+                  }
+                  onChange={(date) => {
+                    if (!date) {
+                      form.setRPaymentDate("");
+                      return;
+                    }
 
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, "0");
+                    const day = String(date.getDate()).padStart(2, "0");
 
-      form.setRPaymentDate(`${year}-${month}-${day}`);
-    }}
-    dateFormat="dd/MM/yyyy"
-    placeholderText="DD/MM/YYYY"
-    minDate={
-      member.join_date
-        ? new Date(`${member.join_date}T00:00:00`)
-        : undefined
-    }
-    maxDate={new Date(`${today()}T00:00:00`)}
-    className={dateInputClass}
-    wrapperClassName="w-full"
-    disabled={saving}
-    showMonthDropdown
-    showYearDropdown
-    dropdownMode="select"
-    required
-  />
-</Field>
+                    form.setRPaymentDate(`${year}-${month}-${day}`);
+                  }}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="DD/MM/YYYY"
+                  minDate={
+                    member.join_date
+                      ? new Date(`${member.join_date}T00:00:00`)
+                      : undefined
+                  }
+                  maxDate={new Date(`${today()}T00:00:00`)}
+                  className={dateInputClass}
+                  wrapperClassName="w-full"
+                  disabled={saving}
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  required
+                />
+              </Field>
             </div>
           </div>
 
@@ -946,41 +980,41 @@ function AdjustMembershipModal({
                 </select>
               </Field>
 
-            <Field label="Membership expiry date">
-  <DatePicker
-    selected={
-      form.adjustExpiryDate
-        ? new Date(`${form.adjustExpiryDate}T00:00:00`)
-        : null
-    }
-    onChange={(date) => {
-      if (!date) {
-        form.setAdjustExpiryDate("");
-        return;
-      }
+              <Field label="Membership expiry date">
+                <DatePicker
+                  selected={
+                    form.adjustExpiryDate
+                      ? new Date(`${form.adjustExpiryDate}T00:00:00`)
+                      : null
+                  }
+                  onChange={(date) => {
+                    if (!date) {
+                      form.setAdjustExpiryDate("");
+                      return;
+                    }
 
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, "0");
+                    const day = String(date.getDate()).padStart(2, "0");
 
-      form.setAdjustExpiryDate(`${year}-${month}-${day}`);
-    }}
-    dateFormat="dd/MM/yyyy"
-    placeholderText="DD/MM/YYYY"
-    minDate={
-      member.join_date
-        ? new Date(`${member.join_date}T00:00:00`)
-        : undefined
-    }
-    className={dateInputClass}
-    wrapperClassName="w-full"
-    disabled={saving}
-    showMonthDropdown
-    showYearDropdown
-    dropdownMode="select"
-    required
-  />
-</Field>
+                    form.setAdjustExpiryDate(`${year}-${month}-${day}`);
+                  }}
+                  dateFormat="dd/MM/yyyy"
+                  placeholderText="DD/MM/YYYY"
+                  minDate={
+                    member.join_date
+                      ? new Date(`${member.join_date}T00:00:00`)
+                      : undefined
+                  }
+                  className={dateInputClass}
+                  wrapperClassName="w-full"
+                  disabled={saving}
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  required
+                />
+              </Field>
             </div>
           </div>
 

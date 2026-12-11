@@ -76,9 +76,11 @@ export default function MembersPage() {
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
   const [joinDate, setJoinDate] = useState("");
+  const [paymentDate, setPaymentDate] = useState("");
 
   useEffect(() => {
     setJoinDate(today());
+    setPaymentDate(today());
   }, []);
 
   // Renew form
@@ -281,6 +283,7 @@ export default function MembersPage() {
     setAmount("");
     setMode("cash");
     setJoinDate(today());
+    setPaymentDate(today());
     setError("");
   }
 
@@ -589,7 +592,7 @@ export default function MembersPage() {
         late_fee_waived: 0,
 
         due_date: null,
-        paid_on: today(),
+        paid_on: paymentDate,
 
         period_start: joinDate,
         period_end: expiry,
@@ -974,6 +977,10 @@ export default function MembersPage() {
           // Joining date
           joinDate,
           setJoinDate,
+
+          // First payment date
+          paymentDate,
+          setPaymentDate,
 
           // Edit member form
           editName,
