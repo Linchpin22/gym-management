@@ -9,7 +9,7 @@ import { FaWhatsapp } from "react-icons/fa";
 
 export default function Footer() {
   const supportNumber = "8881970855";
-  const websiteUrl = "YOUR_WEBSITE_URL";
+  const websiteUrl = "https://gym-hisaab.vercel.app/";
 
   const supportOptions = [
     {
