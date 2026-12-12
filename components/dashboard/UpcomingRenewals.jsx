@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Clock, UserCheck } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { MemberAvatar } from "@/components/members/MemberPhoto";
 import { waLink } from "@/utils/dashboard";
 
 export default function UpcomingRenewals({ members = [] }) {
@@ -50,9 +51,11 @@ export default function UpcomingRenewals({ members = [] }) {
               className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[#FAFCF9] transition"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-full bg-[#EEF4E8] flex items-center justify-center text-[#52772D] font-bold text-sm shrink-0">
-                  {member.name?.charAt(0)?.toUpperCase() || "M"}
-                </div>
+                <MemberAvatar
+                  name={member.name}
+                  src={member.photoUrl}
+                  className="h-11 w-11 rounded-full text-sm"
+                />
 
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 text-sm truncate">

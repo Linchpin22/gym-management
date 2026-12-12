@@ -13,6 +13,7 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import { fmt, daysLeft } from "@/utils/dashboard";
+import { withPhotoUrls } from "@/utils/memberPhoto";
 
 import DashboardSkeleton from "@/components/dashboard/DashboardSkeleton";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -29,6 +30,7 @@ export default function DashboardPage() {
 
   const [gym, setGym] = useState(null);
   const [members, setMembers] = useState([]);
+  const [expiringSoon, setExpiringSoon] = useState([]);
   const [collection, setCollection] = useState(0);
   const [planCount, setPlanCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -69,12 +71,28 @@ export default function DashboardPage() {
         // Fetch members
         const { data: memberData, error: memberError } = await supabase
           .from("members")
-          .select("id, name, phone, expiry_date")
+          .select("id, name, phone, expiry_date, photo_path")
           .order("expiry_date");
 
         if (memberError) throw memberError;
 
-        setMembers(memberData || []);
+        const allMembers = memberData || [];
+        setMembers(allMembers);
+
+        const renewalMembers = allMembers
+          .map((member) => ({
+            ...member,
+            left: daysLeft(member.expiry_date),
+          }))
+          .filter(
+            (member) =>
+              member.left !== null &&
+              member.left >= 0 &&
+              member.left <= 7,
+          )
+          .sort((a, b) => a.left - b.left);
+
+        setExpiringSoon(await withPhotoUrls(renewalMembers));
 
         // Count plans (rows are not downloaded)
         const { count, error: planError } = await supabase
@@ -132,15 +150,6 @@ export default function DashboardPage() {
   const expired = processed.filter(
     (member) => member.left !== null && member.left < 0,
   );
-
-  const expiringSoon = processed
-    .filter(
-      (member) =>
-        member.left !== null &&
-        member.left >= 0 &&
-        member.left <= 7,
-    )
-    .sort((a, b) => a.left - b.left);
 
   const activeRate = members.length
     ? Math.round((active.length / members.length) * 100)

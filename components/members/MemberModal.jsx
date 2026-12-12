@@ -17,6 +17,7 @@ import {
 import ImportMembersModal from "./ImportMembersModal";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { MemberAvatar, PhotoField } from "./MemberPhoto";
 
 const inputClass =
   "w-full min-w-0 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 outline-none focus:border-[#8BC34A] focus:ring-2 focus:ring-[#8BC34A]/15 transition placeholder:text-gray-400 bg-[#FAFBFA] focus:bg-white";
@@ -199,6 +200,12 @@ function AddMemberModal({ onClose, plans, saving, error, form, handlers }) {
             <SectionTitle>Member information</SectionTitle>
 
             <div className="space-y-4">
+              <PhotoField
+                name={form.name}
+                value={form.photo}
+                onChange={form.setPhoto}
+                disabled={saving}
+              />
               <Field label="Full name">
                 <input
                   value={form.name}
@@ -422,9 +429,11 @@ function RenewMemberModal({
           {/* Member Information */}
           <div className="rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
-                {member.name?.charAt(0)?.toUpperCase() || "M"}
-              </div>
+              <MemberAvatar
+                name={member.name}
+                src={member.photoUrl}
+                className="h-11 w-11 text-sm"
+              />
 
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-gray-900">
@@ -787,9 +796,11 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
       >
         <ModalBody>
           <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-[#F7F9F7] p-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EEF4E8] font-bold text-[#52772D]">
-              {member.name?.charAt(0)?.toUpperCase() || "M"}
-            </div>
+            <MemberAvatar
+              name={member.name}
+              src={member.photoUrl}
+              className="h-11 w-11 text-sm"
+            />
 
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold text-gray-900">{member.name}</p>
@@ -806,6 +817,13 @@ function EditMemberModal({ member, onClose, saving, error, form, handlers }) {
             <SectionTitle>Member information</SectionTitle>
 
             <div className="space-y-4">
+              <PhotoField
+  name={form.editName}
+  value={form.photo}
+  onChange={form.setPhoto}
+  currentUrl={member.photoUrl}
+  disabled={saving}
+/>
               <Field label="Full name">
                 <input
                   value={form.editName}
@@ -923,9 +941,11 @@ function AdjustMembershipModal({
           {/* Member information */}
           <div className="bg-[#F7F9F7] border border-gray-100 rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 shrink-0 rounded-xl bg-[#EEF4E8] text-[#52772D] flex items-center justify-center font-bold">
-                {member.name?.charAt(0)?.toUpperCase() || "M"}
-              </div>
+              <MemberAvatar
+                name={member.name}
+                src={member.photoUrl}
+                className="h-11 w-11 text-sm"
+              />
 
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-gray-900 truncate">
