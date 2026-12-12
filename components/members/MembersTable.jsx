@@ -19,6 +19,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import { FiPhoneCall } from "react-icons/fi";
 
 import MemberActionMenu from "./MemberActionMenu";
+import { MemberAvatar } from "./MemberPhoto";
 
 import {
   daysLeft,
@@ -143,19 +144,19 @@ function MemberActions({
 /*                               Member Avatar                                */
 /* -------------------------------------------------------------------------- */
 
-function MemberAvatar({ name, mobile = false }) {
-  return (
-    <div
-      className={`${
-        mobile ? "h-11 w-11" : "h-10 w-10"
-      } flex shrink-0 items-center justify-center
-        rounded-xl bg-[#EEF4E8] text-sm font-bold
-        text-[#52772D]`}
-    >
-      {name?.charAt(0)?.toUpperCase() || "M"}
-    </div>
-  );
-}
+// function MemberAvatar({ name, mobile = false }) {
+//   return (
+//     <div
+//       className={`${
+//         mobile ? "h-11 w-11" : "h-10 w-10"
+//       } flex shrink-0 items-center justify-center
+//         rounded-xl bg-[#EEF4E8] text-sm font-bold
+//         text-[#52772D]`}
+//     >
+//       {name?.charAt(0)?.toUpperCase() || "M"}
+//     </div>
+//   );
+// }
 
 /* -------------------------------------------------------------------------- */
 /*                                Empty State                                 */
@@ -239,7 +240,11 @@ function DesktopTable({
                 {/* Member */}
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
-                    <MemberAvatar name={member.name} />
+                    <MemberAvatar
+                      name={member.name}
+                      src={member.photoUrl}
+                      className="h-10 w-10 text-sm"
+                    />
 
                     <div className="min-w-0">
                       <button
@@ -428,6 +433,11 @@ function MobileActions({
 /*                            Mobile Member Cards                             */
 /* -------------------------------------------------------------------------- */
 
+const CARD_BG = {
+  Expiring: "bg-orange-50",
+  Expired: "bg-red-50",
+};
+
 function MobileMemberCards({
   members,
   onRenew,
@@ -442,7 +452,10 @@ function MobileMemberCards({
         const left = daysLeft(member.expiry_date);
 
         return (
-          <div key={member.id} className="space-y-3 p-4">
+          <div
+            key={member.id}
+            className={`space-y-3 p-4 ${CARD_BG[getStatus(member.expiry_date)] || "bg-white"}`}
+          >
             {/* Member Information */}
             <button
               type="button"
@@ -451,7 +464,11 @@ function MobileMemberCards({
               className="flex w-full cursor-pointer items-center gap-3 text-left"
             >
               <div className="shrink-0">
-                <MemberAvatar name={member.name} mobile />
+                <MemberAvatar
+                  name={member.name}
+                  src={member.photoUrl}
+                  className="h-11 w-11 text-sm"
+                />
               </div>
 
               {/* Name and Phone */}

@@ -12,10 +12,11 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import { getStatus, daysLeft, today } from "@/utils/memberUtils";
-import { downloadReceipt, shareReceipt } from "@/utils/receipt";
+import { downloadReceipt, generateReceipt } from "@/utils/receipt";
 import { FaWhatsapp } from "react-icons/fa";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { MemberAvatar } from "./MemberPhoto";
 
 const SHOW_FIRST = 5;
 const amountPattern = "(?:[0-9]+(?:\\.[0-9]{0,2})?|\\.[0-9]{1,2})";
@@ -259,47 +260,52 @@ export default function MemberHistoryModal({
   // Receipt for the latest payment; next payment = the member's current expiry date
   async function handleReceipt(action = "download") {
     const latest = payments[0];
-
     if (!latest || receiptBusy) return;
 
-    setReceiptBusy(true);
     setReceiptError("");
 
-    try {
-      if (!member.gym_id) {
-        throw new Error("Gym information is unavailable.");
+    const phone = String(member.phone || "")
+      .replace(/\D/g, "")
+      .slice(-10);
+    let chatWindow = null;
+
+    if (action === "share") {
+      if (phone.length !== 10) {
+        setReceiptError("Member has no valid mobile number.");
+        return;
       }
+      // Must open before any await, or the popup gets blocked
+      chatWindow = window.open("", "_blank");
+      if (!chatWindow) {
+        setReceiptError("Please allow popups to send the receipt.");
+        return;
+      }
+      chatWindow.opener = null;
+    }
+
+    setReceiptBusy(true);
+
+    try {
+      if (!member.gym_id) throw new Error("Gym information is unavailable.");
 
       const { data: gymData, error: gymError } = await supabase
         .from("gyms")
-        .select(
-          `
-        name,
-        mobile_number,
-        registration_type,
-        registration_number
-      `,
-        )
+        .select("name, mobile_number, registration_type, registration_number")
         .eq("id", member.gym_id)
         .single();
 
-      if (gymError) {
-        throw new Error(gymError.message);
-      }
+      if (gymError) throw new Error(gymError.message);
 
       const receiptData = {
         gymName: gymData.name || gymName,
         gymMobile: gymData.mobile_number,
         registrationType: gymData.registration_type,
         registrationNumber: gymData.registration_number,
-
         memberName: member.name,
         memberMobile: member.phone,
-
         paymentId: latest.id,
         paymentMode: latest.mode,
         planName: planName(latest.plan_id),
-
         amount: latest.amount,
         membershipFee: latest.membership_fee ?? latest.amount,
         lateFee: Number(latest.late_fee || 0),
@@ -311,15 +317,44 @@ export default function MemberHistoryModal({
         nextDue: member.expiry_date,
       };
 
-      if (action === "share") {
-        await shareReceipt(receiptData);
-      } else {
+      if (action !== "share") {
         await downloadReceipt(receiptData);
+        return;
       }
+
+      const { doc } = await generateReceipt(receiptData);
+      const path = `${member.gym_id}/${latest.id}.pdf`;
+      const bucket = supabase.storage.from("receipts");
+
+      const { error: uploadError } = await bucket.upload(
+        path,
+        doc.output("blob"),
+        {
+          contentType: "application/pdf",
+          upsert: true,
+        },
+      );
+      if (uploadError) throw uploadError;
+
+      const { error: saveError } = await supabase
+        .from("members")
+        .update({ receipt_path: path })
+        .eq("id", member.id)
+        .eq("gym_id", member.gym_id);
+
+      if (saveError) console.warn("Receipt path not saved:", saveError.message);
+
+      const { data: link, error: linkError } = await bucket.createSignedUrl(
+        path,
+        60 * 60 * 24 * 7,
+      );
+      if (linkError) throw linkError;
+
+      const text = `Hi ${member.name}, here is your payment receipt from ${receiptData.gymName}:\n${link.signedUrl}\n\nThis link is valid for 7 days.`;
+      chatWindow.location.href = `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`;
     } catch (err) {
-      if (err.name !== "AbortError") {
-        setReceiptError(err.message || "Could not create the receipt.");
-      }
+      chatWindow?.close();
+      setReceiptError(err.message || "Could not create the receipt.");
     } finally {
       setReceiptBusy(false);
     }
@@ -352,11 +387,14 @@ export default function MemberHistoryModal({
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#E8EDE9] px-4 py-5 sm:px-6">
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold text-[#17211A]">
-              {member.name}
-            </h2>
-            <p className="mt-1 text-sm text-[#829087]">{member.phone}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <MemberAvatar name={member.name} src={member.photoUrl} />
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-bold text-[#17211A]">
+                {member.name}
+              </h2>
+              <p className="mt-1 text-sm text-[#829087]">{member.phone}</p>
+            </div>
           </div>
           <button
             type="button"

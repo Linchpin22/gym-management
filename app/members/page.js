@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { savePhoto, withPhotoUrls } from "@/utils/memberPhoto";
 
 import { supabase } from "@/lib/supabase";
 
@@ -41,6 +42,8 @@ export default function MembersPage() {
   const [gym, setGym] = useState(null);
   const [plans, setPlans] = useState([]);
   const [members, setMembers] = useState([]);
+
+  const [photo, setPhoto] = useState(undefined);
 
   // Loading and errors
   const [loading, setLoading] = useState(true);
@@ -162,7 +165,7 @@ export default function MembersPage() {
       lastPayment: latestPayments[member.id] || null,
     }));
 
-    setMembers(membersWithPayments);
+    setMembers(await withPhotoUrls(membersWithPayments));
   }
 
   // Initialize page
@@ -285,6 +288,7 @@ export default function MembersPage() {
     setJoinDate(today());
     setPaymentDate(today());
     setError("");
+    setPhoto(undefined);
   }
 
   function openAdjustMembership(member) {
@@ -429,7 +433,7 @@ export default function MembersPage() {
     setEditName(member.name || "");
     setEditPhone(member.phone || "");
     setEditJoinDate(member.join_date || "");
-
+    setPhoto(undefined);
     setEditingMember(member);
   }
 
@@ -484,6 +488,17 @@ export default function MembersPage() {
       if (updateError) {
         setEditError(updateError.message);
         return;
+      }
+
+      try {
+        await savePhoto({
+          gymId: gym.id,
+          memberId: editingMember.id,
+          photo,
+          oldPath: editingMember.photo_path,
+        });
+      } catch (err) {
+        window.alert("Details saved, but the photo wasn't: " + err.message);
       }
 
       // Close edit modal
@@ -605,6 +620,14 @@ export default function MembersPage() {
 
         await loadMembers(gym.id);
         return;
+      }
+
+      try {
+        await savePhoto({ gymId: gym.id, memberId: member.id, photo });
+      } catch (err) {
+        window.alert(
+          "Member added, but the photo wasn't saved: " + err.message,
+        );
       }
 
       resetAddForm();
@@ -965,6 +988,9 @@ export default function MembersPage() {
           setRAmount,
           rMode,
           setRMode,
+
+          photo,
+          setPhoto,
 
           rPaymentDate,
           setRPaymentDate,
